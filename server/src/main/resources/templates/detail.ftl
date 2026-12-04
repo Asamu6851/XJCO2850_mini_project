@@ -11,7 +11,23 @@
         <p class="error">Sorry, this activity is full.</p>
     <#elseif notice == "closed">
         <p class="error">Sign-up for this activity is closed.</p>
+    <#elseif notice == "created">
+        <p class="ok">Activity submitted. Students see it after the teacher approves it.</p>
+    <#elseif notice == "updated">
+        <p class="ok">Changes saved.</p>
     </#if>
+</#if>
+
+<#if user?? && (role == "ORGANIZER" || role == "TEACHER")>
+    <div class="status">
+        <span class="badge">${activity.status}</span>
+        <#if activity.rejectReason?has_content>
+            <span class="muted">${activity.rejectReason}</span>
+        </#if>
+        <#if user.id == activity.createdBy>
+            <a href="/activities/${activity.id}/edit">Edit</a>
+        </#if>
+    </div>
 </#if>
 
 <article class="detail">

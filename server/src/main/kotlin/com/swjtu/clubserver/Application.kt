@@ -5,6 +5,7 @@ import com.swjtu.clubserver.model.UserSession
 import com.swjtu.clubserver.routes.activityRoutes
 import com.swjtu.clubserver.routes.authRoutes
 import com.swjtu.clubserver.routes.clubRoutes
+import com.swjtu.clubserver.routes.publishRoutes
 import com.swjtu.clubserver.routes.registrationRoutes
 import com.swjtu.clubserver.routes.webRoutes
 import com.swjtu.clubserver.storage.ActivityStore
@@ -85,6 +86,7 @@ fun Application.module(dataDir: File = defaultDataDir()) {
         registrationRoutes(users, clubs, activities, registrations)
 
         webRoutes(users, clubs, activities, registrations)
+        publishRoutes(users, clubs, activities)
     }
 }
 

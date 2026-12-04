@@ -1,6 +1,7 @@
 package com.swjtu.clubserver
 
 import com.swjtu.clubserver.util.ensureSeedFiles
+import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.cookies.HttpCookies
 import io.ktor.client.request.forms.FormDataContent
@@ -36,6 +37,18 @@ class WebTest {
             application { module(dataDir) }
             block()
         }
+    }
+
+    /** A client that keeps cookies and is already logged in. */
+    private suspend fun ApplicationTestBuilder.loggedIn(studentNo: String): HttpClient {
+        val session = createClient {
+            install(HttpCookies)
+            followRedirects = true
+        }
+        session.post("/login") {
+            setBody(FormDataContent(Parameters.build { append("studentNo", studentNo) }))
+        }
+        return session
     }
 
     @Test
@@ -169,5 +182,69 @@ class WebTest {
 
         val after = session.get("/my/registrations")
         assertFalse("cancelled sign-up should be gone", after.bodyAsText().contains("Poetry Night"))
+    }
+
+    @Test
+    fun publishFormNeedsAnOrganiser() = web {
+        val noRedirect = createClient { followRedirects = false }
+
+        val response = noRedirect.get("/activities/new")
+
+        assertEquals(HttpStatusCode.Found, response.status)
+        assertEquals("/login", response.headers[HttpHeaders.Location])
+    }
+
+    @Test
+    fun organiserPublishesAnActivity() = web {
+        val session = loggedIn("20200002")
+
+        val created = session.post("/activities/new") {
+            setBody(FormDataContent(Parameters.build {
+                append("title", "Board Game Night")
+                append("description", "Bring a game")
+                append("location", "Student Centre Room 101")
+                append("requirements", "none")
+                append("capacity", "20")
+                append("deadline", "2030-01-10T18:00")
+                append("startTime", "2030-01-12T19:00")
+            }))
+        }
+
+        assertEquals(HttpStatusCode.Found, created.status)
+        val location = created.headers[HttpHeaders.Location]!!
+        assertTrue("should land on the new activity", location.startsWith("/activities/"))
+
+        val page = session.get(location)
+        assertEquals(HttpStatusCode.OK, page.status)
+        assertTrue(page.bodyAsText().contains("Board Game Night"))
+        assertTrue("new activity waits for review", page.bodyAsText().contains("PENDING"))
+    }
+
+    @Test
+    fun publishFormShowsValidationErrors() = web {
+        val session = loggedIn("20200002")
+
+        val response = session.post("/activities/new") {
+            setBody(FormDataContent(Parameters.build {
+                append("title", "")
+                append("location", "Somewhere")
+                append("capacity", "10")
+                append("deadline", "2030-01-10T18:00")
+                append("startTime", "2030-01-12T19:00")
+            }))
+        }
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.bodyAsText().contains("Title is required"))
+    }
+
+    @Test
+    fun organiserCanOpenTheEditForm() = web {
+        val session = loggedIn("20200002")
+
+        val response = session.get("/activities/a1/edit")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.bodyAsText().contains("Poetry Night"))
     }
 }
