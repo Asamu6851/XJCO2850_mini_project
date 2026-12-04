@@ -76,7 +76,7 @@ on what is published.
 | FR-08 | Edit form (deadline / capacity / location) | Publish (edit mode) | `PUT /api/activities/{id}` | #5 |
 | FR-09 | Cancel with confirmation | My activities | `POST /api/activities/{id}/cancel` | #6 |
 | FR-10 | My sign-ups list | My sign-ups | `GET /api/me/registrations` | #8 |
-| FR-11 | Reminder alarm + notification | My sign-ups | `POST /api/me/registrations/{id}/reminder` (local only, no API) | #8 |
+| FR-11 | Reminder alarm + notification | My sign-ups | none (AlarmManager on the phone) | #8 |
 | FR-12 | Review screen with reason | Review | `POST /api/activities/{id}/review` | #6 |
 | FR-13 | Status filter on the list | List | `GET /api/activities?status=APPROVED` | #4 |
 
@@ -103,25 +103,25 @@ on what is published.
 
 Written as the three flows we will demo in week 14.
 
-**S1 â€“ Student signs up**
+**S1 â€?Student signs up**
 
 1. Log in as student 20210001.
 2. The list shows approved activities only.
-3. Search "poetry" â†’ one result.
-4. Open it, tap "Sign up" â†’ the button becomes "You are registered".
-5. Open My sign-ups â†’ the activity is listed, reminder can be set.
+3. Search "poetry" â†?one result.
+4. Open it, tap "Sign up" â†?the button becomes "You are registered".
+5. Open My sign-ups â†?the activity is listed, reminder can be set.
 
-**S2 â€“ Organiser posts and edits**
+**S2 â€?Organiser posts and edits**
 
 1. Log in as organiser 20200002.
-2. Publish "Book Swap" with all required fields â†’ status becomes Pending.
+2. Publish "Book Swap" with all required fields â†?status becomes Pending.
 3. It is not visible to students yet.
-4. After approval, extend the deadline and raise capacity â†’ both saved.
-5. Cancel it â†’ it disappears from the student list and shows as cancelled in My activities.
+4. After approval, extend the deadline and raise capacity â†?both saved.
+5. Cancel it â†?it disappears from the student list and shows as cancelled in My activities.
 
-**S3 â€“ Teacher reviews**
+**S3 â€?Teacher reviews**
 
 1. Log in as teacher T0001.
 2. Pending list shows the new activity.
-3. Reject with "Please add a proper location" â†’ organiser sees the reason.
-4. Edit and resubmit, then approve â†’ visible to students.
+3. Reject with "Please add a proper location" â†?organiser sees the reason.
+4. Edit and resubmit, then approve â†?visible to students.
