@@ -545,3 +545,111 @@ button.secondary:hover {
     font-size: 0.9rem;
     flex-wrap: wrap;
 }
+
+/* review queue and organiser pages */
+
+.button-link {
+    display: inline-block;
+    background: var(--green);
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 0.92rem;
+}
+
+.button-link:hover {
+    background: var(--green-dark);
+    text-decoration: none;
+}
+
+.review-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.review-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+}
+
+.review-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+}
+
+.review-actions .reject {
+    display: flex;
+    gap: 8px;
+    flex: 1;
+    min-width: 260px;
+}
+
+.review-actions .reject input {
+    flex: 1;
+    font: inherit;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    min-width: 140px;
+}
+
+.row-block {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+}
+
+.row-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+}
+
+.attendees {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 0.9rem;
+}
+
+.attendees th {
+    text-align: left;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--line);
+    padding: 6px 8px;
+}
+
+.attendees td {
+    border-bottom: 1px solid var(--line);
+    padding: 7px 8px;
+}
+
+.attendees tr:last-child td {
+    border-bottom: 0;
+}
+
+.small {
+    font-size: 0.85rem;
+}
+
+@media (max-width: 560px) {
+    .review-actions .reject {
+        min-width: 0;
+        width: 100%;
+        flex-wrap: wrap;
+    }
+}
