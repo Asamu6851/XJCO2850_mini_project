@@ -220,37 +220,66 @@ button:hover {
 
 /* login */
 
-.accounts {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 12px;
+.login-page {
+    display: flex;
+    justify-content: center;
+    padding: 40px 0 20px;
+}
+
+.login-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px 26px;
+    width: 100%;
+    max-width: 380px;
+}
+
+.login-card h1 {
+    margin-bottom: 4px;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
     margin-top: 18px;
 }
 
-.account button {
-    width: 100%;
-    text-align: left;
-    background: #fff;
-    color: var(--text);
-    border: 1px solid var(--line);
-    padding: 14px 16px;
+.login-form label {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 6px;
+    font-size: 0.9rem;
 }
 
-.account button:hover {
+.login-form label > span {
+    font-weight: 600;
+}
+
+.login-form input {
+    font: inherit;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.login-form input:focus {
+    outline: 2px solid #bfdccb;
     border-color: var(--green);
-    background: #f3f8f4;
 }
 
-.account strong {
-    font-size: 0.98rem;
+.login-form button {
+    margin-top: 4px;
 }
 
-.account span {
+.hint {
+    margin: 18px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
     color: var(--muted);
     font-size: 0.82rem;
+    line-height: 1.6;
 }
 
 .error {
