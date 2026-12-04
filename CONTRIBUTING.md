@@ -86,11 +86,12 @@ into the weekly milestones (`Week 11`, `Week 12`, ...).
 - Kotlin official formatting, 4 spaces, no tabs.
 - Comments explain *why*, not *what*.
 - Keep files under ~250 lines; split into another file in the same package if it grows.
-- Android: composables in `ui/`, business logic in `repo/` or the ViewModel.
-- Server: one route file per area (`AuthRoutes.kt`, `ActivityRoutes.kt`, ...).
+- Server: one route file per area (`AuthRoutes.kt`, `WebRoutes.kt`, ...).
+- Templates: one `.ftl` per page, everything shared goes in `base.ftl`.
+- Keep JavaScript small; if a page needs more than a screen of it, move it to `static/app.js`.
 
 ## Tests
 
 - Server: JUnit 4 with `ktor-server-test-host`, put them in `server/src/test/kotlin`.
-- Android: only test pure functions (date formatting, validation).
+- Pages: test that the important text shows up for the right role, not the exact HTML.
 - A PR that changes behaviour should add or update a test when it is cheap to do so.
