@@ -51,6 +51,12 @@
         <#elseif role == "STUDENT">
             <#if alreadyRegistered>
                 <p class="ok">You are signed up for this activity.</p>
+                <div class="actions">
+                    <a href="/my/registrations">My sign-ups</a>
+                    <form method="post" action="/registrations/${registrationId}/cancel">
+                        <button type="submit" class="secondary">Cancel sign-up</button>
+                    </form>
+                </div>
             <#elseif deadlinePassed>
                 <p class="muted">Sign-up has closed.</p>
             <#elseif remaining == 0>

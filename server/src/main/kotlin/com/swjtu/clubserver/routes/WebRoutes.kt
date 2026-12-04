@@ -4,6 +4,7 @@ import com.swjtu.clubserver.model.Activity
 import com.swjtu.clubserver.model.ActivityDetail
 import com.swjtu.clubserver.model.ActivityStatus
 import com.swjtu.clubserver.model.Registration
+import com.swjtu.clubserver.model.RegistrationView
 import com.swjtu.clubserver.model.Role
 import com.swjtu.clubserver.model.UserSession
 import com.swjtu.clubserver.storage.ActivityStore
@@ -146,6 +147,7 @@ fun Route.webRoutes(
 
         val count = registrations.countFor(activity.id)
         val deadline = parseTime(activity.deadline)
+        val myRegistration = user?.let { registrations.find(activity.id, it.id) }
 
         call.respond(
             FreeMarkerContent(
@@ -158,7 +160,8 @@ fun Route.webRoutes(
                     "clubName" to clubs.nameOf(activity.clubId),
                     "signedUp" to count,
                     "remaining" to (activity.capacity - count),
-                    "alreadyRegistered" to (user != null && registrations.find(activity.id, user.id) != null),
+                    "alreadyRegistered" to (myRegistration != null),
+                    "registrationId" to (myRegistration?.id ?: ""),
                     "deadlinePassed" to (deadline != null && LocalDateTime.now().isAfter(deadline)),
                     "cancelled" to (activity.status == ActivityStatus.CANCELLED),
                     "notice" to call.request.queryParameters["notice"].orEmpty()
@@ -206,8 +209,7 @@ fun Route.webRoutes(
      * Form post from the detail page. Kept here rather than in the JSON API so
      * the button works with a normal browser post and a redirect back.
      */
-    post("/activities/{id}/register") {
-        val activity = activities.byId(call.parameters["id"].orEmpty())
+    post("/activities/{id}/register") {        val activity = activities.byId(call.parameters["id"].orEmpty())
         if (activity == null) {
             call.respondText("Activity not found", status = HttpStatusCode.NotFound)
             return@post
@@ -242,5 +244,56 @@ fun Route.webRoutes(
         }
 
         call.respondRedirect("/activities/${activity.id}?notice=$notice")
+    }
+
+    get("/my/registrations") {
+        val user = call.sessionUser(users)
+        if (user == null || user.role != Role.STUDENT) {
+            call.respondRedirect("/login")
+            return@get
+        }
+
+        val mine = registrations.byUser(user.id)
+            .mapNotNull { registration ->
+                val activity = activities.byId(registration.activityId) ?: return@mapNotNull null
+                RegistrationView(
+                    id = registration.id,
+                    activity = activity,
+                    clubName = clubs.nameOf(activity.clubId),
+                    createdAt = registration.createdAt,
+                    remindAt = registration.remindAt
+                )
+            }
+            .sortedBy { it.activity.startTime }
+
+        call.respond(
+            FreeMarkerContent(
+                "my-registrations.ftl",
+                mapOf(
+                    "title" to "My sign-ups",
+                    "user" to user,
+                    "role" to user.role.name,
+                    "registrations" to mine,
+                    "notice" to call.request.queryParameters["notice"].orEmpty()
+                )
+            )
+        )
+    }
+
+    post("/registrations/{id}/cancel") {
+        val user = call.sessionUser(users)
+        if (user == null) {
+            call.respondRedirect("/login")
+            return@post
+        }
+
+        val registration = registrations.byId(call.parameters["id"].orEmpty())
+        if (registration == null || registration.userId != user.id) {
+            call.respondText("Registration not found", status = HttpStatusCode.NotFound)
+            return@post
+        }
+
+        registrations.remove(registration.id)
+        call.respondRedirect("/my/registrations?notice=cancelled")
     }
 }
