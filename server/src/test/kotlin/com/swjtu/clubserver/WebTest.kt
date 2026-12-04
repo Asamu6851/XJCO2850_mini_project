@@ -364,4 +364,20 @@ class WebTest {
 
         assertEquals(HttpStatusCode.NotFound, response.status)
     }
+
+    @Test
+    fun unknownPageShowsTheNotFoundPage() = web {
+        val response = client.get("/no-such-page")
+
+        assertEquals(HttpStatusCode.NotFound, response.status)
+        assertTrue(response.bodyAsText().contains("Page not found"))
+    }
+
+    @Test
+    fun unknownApiPathStillAnswersJson() = web {
+        val response = client.get("/api/no-such-endpoint")
+
+        assertEquals(HttpStatusCode.NotFound, response.status)
+        assertTrue(response.bodyAsText().contains("\"code\""))
+    }
 }

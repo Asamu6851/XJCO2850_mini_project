@@ -63,6 +63,16 @@ Sign in with a student number and password. All seeded accounts use `123456`.
 The passwords are stored as SHA-256 hashes in `users.csv`; there is no self-registration
 or password reset, as the brief does not ask for a full identity system.
 
+## Screenshots
+
+| Sign in | Activity list |
+|---|---|
+| ![Sign in](docs/screenshots/login.png) | ![Activity list](docs/screenshots/list.png) |
+
+![Activity detail with the sign-up QR code](docs/screenshots/detail.png)
+
+A step-by-step demo script (accounts, flows, likely questions) is in [docs/demo.md](docs/demo.md).
+
 ## Team
 
 | Member | Main area |
@@ -81,9 +91,9 @@ or password reset, as the brief does not ask for a full identity system.
 - [x] Activity detail, QR image and short link
 - [x] Sign-up, my sign-ups and cancel
 - [x] Publish and edit forms
-- [ ] Review queue and organiser pages
-- [ ] Calendar file for reminders
-- [ ] Demo build
+- [x] Review queue and organiser pages
+- [x] Calendar file for reminders
+- [x] Demo build, screenshots and demo script
 
 ## Notes
 

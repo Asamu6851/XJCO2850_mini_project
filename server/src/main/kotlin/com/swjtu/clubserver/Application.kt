@@ -22,14 +22,19 @@ import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.freemarker.FreeMarker
+import io.ktor.server.freemarker.FreeMarkerContent
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.http.content.staticResources
 import io.ktor.server.plugins.callloging.CallLogging
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.request.path
 import io.ktor.server.response.respond
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import io.ktor.server.sessions.Sessions
 import io.ktor.server.sessions.cookie
+import io.ktor.server.sessions.get
+import io.ktor.server.sessions.sessions
 import kotlinx.serialization.json.Json
 import java.io.File
 
@@ -89,6 +94,27 @@ fun Application.module(dataDir: File = defaultDataDir()) {
         webRoutes(users, clubs, activities, registrations)
         publishRoutes(users, clubs, activities)
         adminRoutes(users, clubs, activities, registrations)
+
+        // Anything that did not match above. API paths still answer JSON.
+        get("/{...}") {
+            if (call.request.path().startsWith("/api/")) {
+                call.respond(HttpStatusCode.NotFound, ApiResponse<String>(1, "not found", null))
+                return@get
+            }
+
+            val user = call.sessions.get<UserSession>()?.let { users.byId(it.userId) }
+            call.respond(
+                HttpStatusCode.NotFound,
+                FreeMarkerContent(
+                    "notfound.ftl",
+                    mapOf(
+                        "title" to "Page not found",
+                        "user" to user,
+                        "role" to user?.role?.name
+                    )
+                )
+            )
+        }
     }
 }
 
