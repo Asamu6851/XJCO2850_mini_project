@@ -3,6 +3,7 @@ package com.swjtu.clubserver
 import com.swjtu.clubserver.model.ApiResponse
 import com.swjtu.clubserver.model.UserSession
 import com.swjtu.clubserver.routes.activityRoutes
+import com.swjtu.clubserver.routes.adminRoutes
 import com.swjtu.clubserver.routes.authRoutes
 import com.swjtu.clubserver.routes.clubRoutes
 import com.swjtu.clubserver.routes.publishRoutes
@@ -87,6 +88,7 @@ fun Application.module(dataDir: File = defaultDataDir()) {
 
         webRoutes(users, clubs, activities, registrations)
         publishRoutes(users, clubs, activities)
+        adminRoutes(users, clubs, activities, registrations)
     }
 }
 
