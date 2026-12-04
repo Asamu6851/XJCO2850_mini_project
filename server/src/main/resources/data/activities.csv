@@ -1,0 +1,7 @@
+id,clubId,title,description,location,requirements,capacity,deadline,startTime,status,qrToken,createdBy,createdAt,rejectReason
+a1,c1,Poetry Night,An evening of open mic poetry and short readings,Library Building 2F Reading Room,Any student welcome - bring one poem of your own or a favourite,60,2026-12-08 18:00,2026-12-10 19:00,APPROVED,4f1c9b2a-11e0-4a3d-9b7c-2f6a8d0e1c33,u2,2026-11-28 10:12,
+a2,c2,Guitar Jam Session,Weekly jam for all levels - amps and a drum kit provided,Student Centre Room 204,Bring your own guitar if you have one,25,2026-12-09 12:00,2026-12-11 18:30,APPROVED,9a2d5c70-6b1e-4f52-8d0a-7c3e1b4f5a21,u3,2026-11-29 16:40,
+a3,c3,3v3 Basketball Tournament,Half court tournament for mixed teams of three,East Gym Court 1,Team of 3 - one player must be from a different year,32,2026-12-12 20:00,2026-12-15 16:00,PENDING,,u2,2026-12-01 09:05,
+a4,c4,ACM Weekly Contest,Four problems in two hours on the school judge,Teaching Building 3 Room 305,Bring a laptop and your own account on the judge,30,2026-12-13 23:59,2026-12-16 19:00,APPROVED,2c7f8e10-5a4b-4c6d-9e2f-1b3a5c7d9e01,u3,2026-12-02 14:22,
+a5,c2,Open Mic Night,Acoustic sets from anyone who signs up,Student Centre Stage,Sign up with a song - 2 songs max,40,2026-12-05 18:00,2026-12-06 19:30,CANCELLED,6d4b2a90-3f8e-4a17-b5c9-0e2d4f6a8b12,u3,2026-11-25 11:30,
+a6,c1,Book Swap,Swap books you have finished with other readers,Unknown,None,50,2026-12-14 18:00,2026-12-17 15:00,REJECTED,,u2,2026-12-03 08:10,Please add a proper location and a contact person
