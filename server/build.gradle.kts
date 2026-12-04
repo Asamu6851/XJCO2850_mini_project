@@ -20,6 +20,7 @@ dependencies {
     implementation("io.ktor:ktor-server-freemarker-jvm:2.3.7")
     implementation("io.ktor:ktor-server-sessions-jvm:2.3.7")
     implementation("io.ktor:ktor-server-status-pages-jvm:2.3.7")
+    implementation("com.google.zxing:core:3.5.3")
     implementation("ch.qos.logback:logback-classic:1.4.14")
 
     testImplementation("io.ktor:ktor-server-test-host-jvm:2.3.7")
