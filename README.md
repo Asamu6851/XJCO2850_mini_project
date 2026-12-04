@@ -50,7 +50,7 @@ On a phone (same Wi-Fi): `http://<your-laptop-ip>:8080`.
 
 ## Demo accounts
 
-The login page is a mock login — pick one of the seeded users, no password check.
+Sign in with a student number and password. All seeded accounts use `123456`.
 
 | Role | Student number |
 |---|---|
@@ -59,6 +59,9 @@ The login page is a mock login — pick one of the seeded users, no password che
 | Organiser | 20200002 |
 | Organiser | 20200003 |
 | Teacher | T0001 |
+
+The passwords are stored as SHA-256 hashes in `users.csv`; there is no self-registration
+or password reset, as the brief does not ask for a full identity system.
 
 ## Team
 
@@ -74,16 +77,19 @@ The login page is a mock login — pick one of the seeded users, no password che
 - [x] Requirements and API draft
 - [x] Server skeleton and CSV storage
 - [x] Full REST API with route tests
-- [ ] Base layout, login and activity list
-- [ ] Detail page and QR image
-- [ ] Sign-up and my sign-ups
-- [ ] Publish / edit / review pages
+- [x] Base layout, login and activity list
+- [x] Activity detail, QR image and short link
+- [x] Sign-up, my sign-ups and cancel
+- [x] Publish and edit forms
+- [ ] Review queue and organiser pages
+- [ ] Calendar file for reminders
 - [ ] Demo build
 
 ## Notes
 
-- The login is fake on purpose. The brief says a full identity system is not expected, so
-  `AuthService` is a placeholder for the real SSO integration later.
+- The login is local: seeded accounts, SHA-256 password hashes, cookie session. The brief
+  says a full identity system is not expected, so real SSO would replace `AuthService`
+  later.
 - Images are served from `server/src/main/resources/static/img`; we do not hotlink
   anything from the university website.
 - The QR code points at `/a/{id}?t=...`, which redirects to the activity page. Opening it
