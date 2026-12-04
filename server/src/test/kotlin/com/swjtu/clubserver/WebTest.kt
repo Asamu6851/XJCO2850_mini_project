@@ -2,6 +2,7 @@ package com.swjtu.clubserver
 
 import com.swjtu.clubserver.util.ensureSeedFiles
 import io.ktor.client.call.body
+import io.ktor.client.plugins.cookies.HttpCookies
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -134,5 +135,39 @@ class WebTest {
 
         assertEquals(HttpStatusCode.Found, response.status)
         assertEquals("/login", response.headers[HttpHeaders.Location])
+    }
+
+    @Test
+    fun mySignUpsNeedsLogin() = web {
+        val noRedirect = createClient { followRedirects = false }
+
+        val response = noRedirect.get("/my/registrations")
+
+        assertEquals(HttpStatusCode.Found, response.status)
+        assertEquals("/login", response.headers[HttpHeaders.Location])
+    }
+
+    @Test
+    fun studentCanSeeAndCancelASignUp() = web {
+        val session = createClient {
+            install(HttpCookies)
+            followRedirects = true
+        }
+
+        session.post("/login") {
+            setBody(FormDataContent(Parameters.build { append("studentNo", "20210001") }))
+        }
+
+        val before = session.get("/my/registrations")
+        assertTrue("seeded sign-up should be listed", before.bodyAsText().contains("Poetry Night"))
+
+        // r1 is the seeded registration of u1 for a1. The client does not follow
+        // redirects after a POST, so check the 302 and then reload the page.
+        val cancel = session.post("/registrations/r1/cancel")
+        assertEquals(HttpStatusCode.Found, cancel.status)
+        assertEquals("/my/registrations?notice=cancelled", cancel.headers[HttpHeaders.Location])
+
+        val after = session.get("/my/registrations")
+        assertFalse("cancelled sign-up should be gone", after.bodyAsText().contains("Poetry Night"))
     }
 }

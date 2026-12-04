@@ -389,3 +389,66 @@ button:hover {
 }
 
 
+
+/* list rows (my sign-ups) */
+
+.rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.row {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.row-main h2 {
+    margin: 4px 0 2px;
+    font-size: 1.05rem;
+}
+
+.row-side {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+button.secondary {
+    background: #fff;
+    color: var(--green-dark);
+    border: 1px solid var(--line);
+    padding: 7px 14px;
+}
+
+button.secondary:hover {
+    border-color: var(--green);
+    background: #f3f8f4;
+}
+
+@media (max-width: 560px) {
+    .row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .row-side {
+        justify-content: flex-start;
+    }
+}
