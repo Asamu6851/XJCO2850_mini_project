@@ -452,3 +452,67 @@ button.secondary:hover {
         justify-content: flex-start;
     }
 }
+
+/* forms */
+
+.form {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.9rem;
+    color: #3b3b3b;
+}
+
+.form label > span {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.form input,
+.form textarea {
+    font: inherit;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    width: 100%;
+}
+
+.form input:focus,
+.form textarea:focus {
+    outline: 2px solid #bfdccb;
+    border-color: var(--green);
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-top: 4px;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 0.9rem;
+    flex-wrap: wrap;
+}
