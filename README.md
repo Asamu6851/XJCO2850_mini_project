@@ -1,96 +1,90 @@
-# XJCO2850 Mini Project — Campus Club Activity App
+# XJCO2850 Mini Project — Campus Club Activity Site
 
-A small Android app for campus club activities, built for the XJCO2850 mini project.
+A small web app for campus club activities, built for the XJCO2850 mini project.
 
 Clubs post activities (time, place, requirements, capacity, sign-up deadline). The server
-generates a QR code for each published activity. Students browse activities and scan the
-QR code to sign up. Organisers can review sign-ups and edit or cancel their activities.
-Every activity has to be approved by a club-management teacher before it goes public.
+generates a QR code for each published activity. Students browse activities and open the
+QR link on their phone to sign up. Organisers can see who signed up and edit or cancel
+their activities. Every activity has to be approved by a club-management teacher before it
+goes public.
 
 ## Tech stack
 
 | Part | What we used |
 |---|---|
-| Android | Kotlin, Jetpack Compose, Material 3, Navigation Compose |
-| Networking | Retrofit + kotlinx.serialization |
-| QR code | ZXing (`zxing-android-embedded` for scanning) |
-| Server | Ktor 2.3 (CIO) + kotlinx.serialization |
+| Server | Ktor 2.3.7 (CIO) + kotlinx.serialization |
+| Pages | Ktor Freemarker templates, server-rendered HTML |
+| Styling | One hand-written `style.css`, no framework |
+| Scripts | Small vanilla JS files for the AJAX bits |
+| QR code | ZXing (server renders the PNG) |
 | Storage | CSV files (no database — the brief allows txt/csv) |
-| Build | Gradle 8.4, JDK 17, minSdk 26, targetSdk 34 |
+| Build | Gradle 8.4, JDK 17 |
 
 ## Repository layout
 
 ```
 .
-├── android/          Android app (own Gradle project)
-├── server/           Ktor server (own Gradle project)
-├── docs/             plan, API notes, meeting notes
+├── server/           Ktor server, templates and static files
+├── docs/             plan, requirements, API notes
 └── .github/          PR / issue templates, CI
 ```
 
 ## Running it
-
-### 1. Server
 
 ```bash
 cd server
 ./gradlew run
 ```
 
-It starts on `http://0.0.0.0:8080` and loads the seed data from
-`server/src/main/resources/data/*.csv`.
+Then open <http://localhost:8080>. It starts on `0.0.0.0:8080` and copies the seed data
+from `server/src/main/resources/data` into `server/data` on first run.
 
-Quick check:
+Quick check without a browser:
 
 ```bash
+curl http://localhost:8080/api/health
 curl http://localhost:8080/api/clubs
 ```
 
-### 2. Android app
+On a phone (same Wi-Fi): `http://<your-laptop-ip>:8080`.
 
-Open `android/` in Android Studio (or build from the command line), set `BASE_URL` in
-`AppContainer.kt`:
+## Demo accounts
 
-- emulator → `http://10.0.2.2:8080/`
-- real phone on the same Wi-Fi → `http://<your-pc-ip>:8080/`
+The login page is a mock login — pick one of the seeded users, no password check.
 
-```bash
-cd android
-./gradlew :app:assembleDebug
-```
-
-### 3. Demo accounts
-
-The login screen is a mock login — pick one of the seeded users, no password check.
-
-| Role | Account |
+| Role | Student number |
 |---|---|
 | Student | 20210001 |
+| Student | 20210004 |
 | Organiser | 20200002 |
+| Organiser | 20200003 |
 | Teacher | T0001 |
 
 ## Team
 
 | Member | Main area |
 |---|---|
-| Yufeng Qin | Server (Ktor, CSV storage, API, tests) |
-| Jiahao Geng | Android — login, activity list, search, detail |
-| Boyuan Ding | Android — QR scan, registration, my activities, reminders |
-| Luyang Chen | Android — publish form, organiser views, teacher review, docs |
+| Yufeng Qin | Server: Ktor setup, CSV storage, API, sessions, QR, tests |
+| Jiahao Geng | Browsing: base layout, login page, activity list, detail |
+| Boyuan Ding | Sign-up: sign-up / cancel, my sign-ups, calendar file |
+| Luyang Chen | Admin: publish/edit forms, review queue, CSS, docs |
 
 ## Status
 
 - [x] Requirements and API draft
-- [ ] Server skeleton
-- [ ] Activity list / detail
-- [ ] Publish + review
-- [ ] Scan and sign up
-- [ ] Reminders
+- [x] Server skeleton and CSV storage
+- [x] Full REST API with route tests
+- [ ] Base layout, login and activity list
+- [ ] Detail page and QR image
+- [ ] Sign-up and my sign-ups
+- [ ] Publish / edit / review pages
 - [ ] Demo build
 
 ## Notes
 
 - The login is fake on purpose. The brief says a full identity system is not expected, so
   `AuthService` is a placeholder for the real SSO integration later.
-- Images are stored locally in `res/drawable`; we do not hotlink anything from the
-  university website.
+- Images are served from `server/src/main/resources/static/img`; we do not hotlink
+  anything from the university website.
+- The QR code points at `/a/{id}?t=...`, which redirects to the activity page. Opening it
+  on a phone is the "scan" step for the demo.

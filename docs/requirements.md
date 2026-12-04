@@ -6,17 +6,20 @@ demo. Every requirement has an ID that also appears in the issue tracker.
 
 ## 1. Background
 
-The university has more than 100 student clubs (literature, guitar, basketball, ACM and
-so on). Clubs currently promote activities through chat groups and posters, and students
-often miss things they would have joined. The brief asks for a mobile app where clubs post
+The university has more than 100 student clubs (literature, guitar, basketball, ACM and so
+on). Clubs currently promote activities through chat groups and posters, and students
+often miss things they would have joined. The brief asks for an app where clubs post
 activities, students find them and sign up, and the club management office keeps an eye
 on what is published.
 
+We build it as a responsive web app: the organiser and teacher use a laptop, students
+usually open it on a phone browser, and the QR code takes them straight to the activity.
+
 ## 2. Actors
 
-| Actor | Who they are | What they do in the app |
+| Actor | Who they are | What they do |
 |---|---|---|
-| Student | Any enrolled student | Browse, search, scan the QR code, sign up, set a reminder |
+| Student | Any enrolled student | Browse, search, open the QR link, sign up, add to calendar |
 | Organiser | A club member who runs activities | Create, edit, cancel an activity, watch the sign-up list |
 | Teacher | Club management teacher appointed by the university | Review activities, approve or reject with a reason |
 
@@ -40,15 +43,16 @@ on what is published.
 
 ### Notes on interpretation
 
-- **FR-01**: we treat a published activity as the announcement. The description field is
-  what clubs use for promotion text, and the activity card is what students see. A
-  separate news feed is out of scope (see section 6).
-- **FR-03**: the QR code encodes `clubapp://activity/{id}?token={qrToken}`. The token
-  stops people from signing up by guessing activity IDs.
+- **FR-01**: a published activity is the announcement. The description field is what clubs
+  use for promotion text. A separate news feed is out of scope (section 6).
+- **FR-03**: the QR image encodes `{baseUrl}/a/{id}?t={token}`. Opening it on a phone is
+  the scan step; the token stops people from signing up by guessing activity ids.
 - **FR-07/08**: the brief lists "extend deadline, increase capacity, change location" as
   examples ("such as"), so the edit form allows all fields.
 - **FR-12/13**: rejected activities go back to the organiser with a reason and can be
   edited and resubmitted.
+- **FR-11**: implemented as a calendar file (.ics) rather than a push notification,
+  because the app has no server-side push channel.
 
 ## 4. Non-functional requirements and constraints
 
@@ -57,28 +61,32 @@ on what is published.
 | NFR-01 | Local file storage (txt / csv) instead of a database | Brief, "Limitations" |
 | NFR-02 | No hotlinking images; download and store locally | Brief, "Limitations" |
 | NFR-03 | A fully integrated login is not expected; local storage is fine | Brief, "Limitations" |
-| NFR-04 | Mobile app (Android) | Brief, "mobile App" |
+| NFR-04 | Usable on a phone: responsive layout, big touch targets, QR flow | Brief, "mobile App" |
 | NFR-05 | Team of at most 4 | Brief, "Group Rules" |
 | NFR-06 | One tested feature per week, weekly portfolio | Brief, "Deliverables" |
 | NFR-07 | GitHub repository for code, GitHub wiki for design and meeting notes | Brief, "Deliverables" |
 
+> NFR-04: the brief says "mobile App". After the week 10 discussion we build a responsive
+> web app that runs in a phone browser with the same flow (scan â†’ open â†’ sign up), instead
+> of a native Android build. Everything else in the brief is unchanged.
+
 ## 5. Traceability
 
-| Req | Feature slice | Screen | API | Issue / PR |
+| Req | Feature slice | Page | Endpoint | Issue |
 |---|---|---|---|---|
-| FR-01 | Activity post doubles as the announcement | Publish form | `POST /api/activities` | #5 |
-| FR-02 | Activity fields + validation | Publish form | `POST /api/activities` | #1, #5 |
-| FR-03 | QR token generated on create | Detail (QR button) | `POST /api/activities` | #2 |
-| FR-04 | Mock login with seeded users | Login | `POST /api/login` | #3 |
-| FR-05 | List + keyword search + filters | List | `GET /api/activities` | #4 |
-| FR-06 | QR scan and sign-up | Scan | `POST /api/activities/{id}/register` | #7 |
-| FR-07 | Attendee list | My activities | `GET /api/activities/{id}/registrations` | #6 |
-| FR-08 | Edit form (deadline / capacity / location) | Publish (edit mode) | `PUT /api/activities/{id}` | #5 |
-| FR-09 | Cancel with confirmation | My activities | `POST /api/activities/{id}/cancel` | #6 |
-| FR-10 | My sign-ups list | My sign-ups | `GET /api/me/registrations` | #8 |
-| FR-11 | Reminder alarm + notification | My sign-ups | none (AlarmManager on the phone) | #8 |
-| FR-12 | Review screen with reason | Review | `POST /api/activities/{id}/review` | #6 |
-| FR-13 | Status filter on the list | List | `GET /api/activities?status=APPROVED` | #4 |
+| FR-01 | Activity post doubles as the announcement | `/activities/new` | `POST /api/activities` | #15 |
+| FR-02 | Activity fields + validation | `/activities/new` | `POST /api/activities` | #15 |
+| FR-03 | QR image generated on create | `/activities/{id}` | `GET /activities/{id}/qr.png` | #13 |
+| FR-04 | Mock login with seeded users | `/login` | `POST /api/login` | #12 |
+| FR-05 | List + keyword search | `/activities` | `GET /api/activities` | #12 |
+| FR-06 | QR link and sign-up | `/a/{id}`, `/activities/{id}` | `POST /api/activities/{id}/register` | #14 |
+| FR-07 | Attendee list | `/my/activities` | `GET /api/activities/{id}/registrations` | #16 |
+| FR-08 | Edit form (deadline / capacity / location) | `/activities/{id}/edit` | `PUT /api/activities/{id}` | #15 |
+| FR-09 | Cancel with confirmation | `/my/activities` | `POST /api/activities/{id}/cancel` | #16 |
+| FR-10 | My sign-ups page | `/my/registrations` | `GET /api/me/registrations` | #14 |
+| FR-11 | Add to calendar | `/my/registrations` | `GET /my/registrations/{id}/calendar.ics` | #17 |
+| FR-12 | Review queue with reason | `/review` | `POST /api/activities/{id}/review` | #16 |
+| FR-13 | Only approved activities listed | `/activities` | `GET /api/activities?status=APPROVED` | #12 |
 
 ## 6. Out of scope
 
@@ -86,7 +94,8 @@ on what is published.
 |---|---|
 | Separate news / announcement feed | The activity post covers promotion; no time left in week 14 |
 | Real SSO integration | Brief says it is not expected; mocked login is acceptable |
-| Push notifications from the server | Needs FCM setup, local reminders cover the requirement |
+| Native Android / iOS build | The team delivers a responsive web app instead (NFR-04) |
+| Server push notifications | No push channel; the .ics file covers reminders |
 | Image upload for activities | Storage on the server is CSV only |
 | Waiting list when an activity is full | Not in the brief; capacity check returns 409 |
 | Payments, check-in, attendance tracking | Not in the brief |
@@ -97,31 +106,31 @@ on what is published.
 2. Everyone has a student number and one role; a person cannot be both student and teacher.
 3. A club has exactly one organiser account in the seed data.
 4. The teacher account is pre-created; there is no admin UI to create teachers.
-5. Demo runs on a laptop plus one phone/emulator on the same network.
+5. Demo runs on a laptop, with a phone on the same Wi-Fi for the QR step.
 
 ## 8. Acceptance scenarios
 
 Written as the three flows we will demo in week 14.
 
-**S1 â€?Student signs up**
+**S1 â€“ Student signs up**
 
 1. Log in as student 20210001.
 2. The list shows approved activities only.
-3. Search "poetry" â†?one result.
-4. Open it, tap "Sign up" â†?the button becomes "You are registered".
-5. Open My sign-ups â†?the activity is listed, reminder can be set.
+3. Search "poetry" â†’ one result.
+4. Open it, tap "Sign up" â†’ the button becomes "You are signed up".
+5. Open My sign-ups â†’ the activity is listed, "Add to calendar" downloads an .ics file.
 
-**S2 â€?Organiser posts and edits**
+**S2 â€“ Organiser posts and edits**
 
 1. Log in as organiser 20200002.
-2. Publish "Book Swap" with all required fields â†?status becomes Pending.
+2. Publish "Book Swap" with all required fields â†’ status becomes Pending.
 3. It is not visible to students yet.
-4. After approval, extend the deadline and raise capacity â†?both saved.
-5. Cancel it â†?it disappears from the student list and shows as cancelled in My activities.
+4. After approval, extend the deadline and raise capacity â†’ both saved.
+5. Cancel it â†’ it disappears from the student list and shows as cancelled in My activities.
 
-**S3 â€?Teacher reviews**
+**S3 â€“ Teacher reviews**
 
 1. Log in as teacher T0001.
-2. Pending list shows the new activity.
-3. Reject with "Please add a proper location" â†?organiser sees the reason.
-4. Edit and resubmit, then approve â†?visible to students.
+2. Review queue shows the new activity.
+3. Reject with "Please add a proper location" â†’ organiser sees the reason.
+4. Edit and resubmit, then approve â†’ visible to students.
