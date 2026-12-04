@@ -11,18 +11,21 @@ import com.swjtu.clubserver.storage.ActivityStore
 import com.swjtu.clubserver.storage.ClubStore
 import com.swjtu.clubserver.storage.RegistrationStore
 import com.swjtu.clubserver.storage.UserStore
+import com.swjtu.clubserver.util.calendarFile
 import com.swjtu.clubserver.util.newId
 import com.swjtu.clubserver.util.nowText
 import com.swjtu.clubserver.util.parseTime
 import com.swjtu.clubserver.util.qrPng
 import com.swjtu.clubserver.util.sessionUser
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
 import io.ktor.server.freemarker.FreeMarkerContent
 import io.ktor.server.plugins.origin
 import io.ktor.server.request.receiveParameters
 import io.ktor.server.response.respond
+import io.ktor.server.response.header
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
@@ -279,6 +282,35 @@ fun Route.webRoutes(
                     "notice" to call.request.queryParameters["notice"].orEmpty()
                 )
             )
+        )
+    }
+
+    get("/my/registrations/{id}/calendar.ics") {
+        val user = call.sessionUser(users)
+        if (user == null) {
+            call.respondRedirect("/login")
+            return@get
+        }
+
+        val registration = registrations.byId(call.parameters["id"].orEmpty())
+        if (registration == null || registration.userId != user.id) {
+            call.respondText("Registration not found", status = HttpStatusCode.NotFound)
+            return@get
+        }
+
+        val activity = activities.byId(registration.activityId)
+        if (activity == null) {
+            call.respondText("Activity not found", status = HttpStatusCode.NotFound)
+            return@get
+        }
+
+        call.response.header(
+            HttpHeaders.ContentDisposition,
+            "attachment; filename=\"${activity.id}.ics\""
+        )
+        call.respondBytes(
+            calendarFile(registration, activity).toByteArray(Charsets.UTF_8),
+            ContentType.parse("text/calendar; charset=utf-8")
         )
     }
 
