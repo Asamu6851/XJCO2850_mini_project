@@ -338,4 +338,30 @@ class WebTest {
         val list = organiser.get("/activities")
         assertFalse("cancelled activity should be hidden", list.bodyAsText().contains("Poetry Night"))
     }
+
+    @Test
+    fun studentCanDownloadTheCalendarFile() = web {
+        val student = loggedIn("20210001")
+
+        val response = student.get("/my/registrations/r1/calendar.ics")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals("text/calendar; charset=utf-8", response.headers[HttpHeaders.ContentType])
+
+        val body = response.bodyAsText()
+        assertTrue(body.contains("BEGIN:VCALENDAR"))
+        assertTrue(body.contains("SUMMARY:Poetry Night"))
+        assertTrue(body.contains("DTSTART:"))
+        assertTrue(body.contains("LOCATION:Library Building 2F Reading Room"))
+    }
+
+    @Test
+    fun calendarFileOfAnotherStudentIsNotFound() = web {
+        // r1 belongs to u1, u4 must not download it
+        val other = loggedIn("20210004")
+
+        val response = other.get("/my/registrations/r1/calendar.ics")
+
+        assertEquals(HttpStatusCode.NotFound, response.status)
+    }
 }
