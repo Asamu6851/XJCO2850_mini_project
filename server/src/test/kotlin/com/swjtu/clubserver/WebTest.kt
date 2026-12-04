@@ -1,6 +1,7 @@
 package com.swjtu.clubserver
 
 import com.swjtu.clubserver.util.ensureSeedFiles
+import io.ktor.client.call.body
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -79,5 +80,59 @@ class WebTest {
 
         val cookies = response.headers.getAll(HttpHeaders.SetCookie).orEmpty()
         assertTrue("session cookie should be set", cookies.any { it.startsWith("club_session=") })
+    }
+
+    @Test
+    fun detailPageShowsTheActivity() = web {
+        val response = client.get("/activities/a1")
+        assertEquals(HttpStatusCode.OK, response.status)
+
+        val html = response.bodyAsText()
+        assertTrue(html.contains("Poetry Night"))
+        assertTrue(html.contains("Library Building 2F Reading Room"))
+        assertTrue(html.contains("/activities/a1/qr.png"))
+    }
+
+    @Test
+    fun activityWaitingForReviewIsHidden() = web {
+        // a3 is PENDING in the seed data
+        val response = client.get("/activities/a3")
+        assertEquals(HttpStatusCode.NotFound, response.status)
+    }
+
+    @Test
+    fun qrImageIsServedAsPng() = web {
+        val response = client.get("/activities/a1/qr.png")
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals("image/png", response.headers[HttpHeaders.ContentType]?.substringBefore(";"))
+
+        val bytes = response.body<ByteArray>()
+        assertTrue("qr image should not be empty", bytes.size > 500)
+    }
+
+    @Test
+    fun qrShortLinkRedirectsToTheActivity() = web {
+        val noRedirect = createClient { followRedirects = false }
+
+        val response = noRedirect.get("/a/a1?t=4f1c9b2a-11e0-4a3d-9b7c-2f6a8d0e1c33")
+
+        assertEquals(HttpStatusCode.Found, response.status)
+        assertEquals("/activities/a1", response.headers[HttpHeaders.Location])
+    }
+
+    @Test
+    fun qrShortLinkRejectsAWrongToken() = web {
+        val response = client.get("/a/a1?t=not-the-token")
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+    }
+
+    @Test
+    fun signUpFormSendsAnonymousUsersToLogin() = web {
+        val noRedirect = createClient { followRedirects = false }
+
+        val response = noRedirect.post("/activities/a4/register")
+
+        assertEquals(HttpStatusCode.Found, response.status)
+        assertEquals("/login", response.headers[HttpHeaders.Location])
     }
 }

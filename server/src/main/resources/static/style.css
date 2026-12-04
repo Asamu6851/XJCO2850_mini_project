@@ -275,6 +275,92 @@ button:hover {
     flex-wrap: wrap;
 }
 
+/* detail page */
+
+.back {
+    margin: 0 0 14px;
+    font-size: 0.9rem;
+}
+
+.detail {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 22px;
+}
+
+.detail h1 {
+    margin: 6px 0 4px;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px 20px;
+    margin: 20px 0;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.facts dt {
+    color: var(--muted);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.facts dd {
+    margin: 2px 0 0;
+    font-size: 0.95rem;
+}
+
+.signup {
+    margin: 6px 0 18px;
+}
+
+.signup button {
+    min-width: 160px;
+}
+
+.ok {
+    background: #e9f4ec;
+    color: #175534;
+    border: 1px solid #cfe6d6;
+    border-radius: 8px;
+    padding: 10px 14px;
+}
+
+.qr {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+}
+
+.qr img {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.qr h2 {
+    margin: 0 0 4px;
+    font-size: 1rem;
+}
+
+@media (max-width: 560px) {
+    .qr {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .detail {
+        padding: 16px;
+    }
+}
+
 /* phones */
 
 @media (max-width: 560px) {
@@ -301,3 +387,5 @@ button:hover {
         font-size: 1.35rem;
     }
 }
+
+

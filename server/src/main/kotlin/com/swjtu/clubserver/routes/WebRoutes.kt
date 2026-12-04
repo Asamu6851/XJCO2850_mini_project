@@ -3,17 +3,28 @@ package com.swjtu.clubserver.routes
 import com.swjtu.clubserver.model.Activity
 import com.swjtu.clubserver.model.ActivityDetail
 import com.swjtu.clubserver.model.ActivityStatus
+import com.swjtu.clubserver.model.Registration
+import com.swjtu.clubserver.model.Role
 import com.swjtu.clubserver.model.UserSession
 import com.swjtu.clubserver.storage.ActivityStore
 import com.swjtu.clubserver.storage.ClubStore
 import com.swjtu.clubserver.storage.RegistrationStore
 import com.swjtu.clubserver.storage.UserStore
+import com.swjtu.clubserver.util.newId
+import com.swjtu.clubserver.util.nowText
+import com.swjtu.clubserver.util.parseTime
+import com.swjtu.clubserver.util.qrPng
 import com.swjtu.clubserver.util.sessionUser
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
 import io.ktor.server.freemarker.FreeMarkerContent
+import io.ktor.server.plugins.origin
 import io.ktor.server.request.receiveParameters
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondRedirect
+import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
@@ -21,6 +32,7 @@ import io.ktor.server.sessions.clear
 import io.ktor.server.sessions.get
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
+import java.time.LocalDateTime
 
 fun Route.webRoutes(
     users: UserStore,
@@ -112,5 +124,123 @@ fun Route.webRoutes(
                 )
             )
         )
+    }
+
+    get("/activities/{id}") {
+        val activity = activities.byId(call.parameters["id"].orEmpty())
+        if (activity == null) {
+            call.respondText("Activity not found", status = HttpStatusCode.NotFound)
+            return@get
+        }
+
+        val user = call.sessionUser(users)
+        val owner = user != null && user.id == activity.createdBy
+        val teacher = user?.role == Role.TEACHER
+
+        // students only ever see approved activities; the owner and the teacher
+        // can preview one that is still waiting for review
+        if (activity.status != ActivityStatus.APPROVED && !owner && !teacher) {
+            call.respondText("Activity not found", status = HttpStatusCode.NotFound)
+            return@get
+        }
+
+        val count = registrations.countFor(activity.id)
+        val deadline = parseTime(activity.deadline)
+
+        call.respond(
+            FreeMarkerContent(
+                "detail.ftl",
+                mapOf(
+                    "title" to activity.title,
+                    "user" to user,
+                    "role" to user?.role?.name,
+                    "activity" to activity,
+                    "clubName" to clubs.nameOf(activity.clubId),
+                    "signedUp" to count,
+                    "remaining" to (activity.capacity - count),
+                    "alreadyRegistered" to (user != null && registrations.find(activity.id, user.id) != null),
+                    "deadlinePassed" to (deadline != null && LocalDateTime.now().isAfter(deadline)),
+                    "cancelled" to (activity.status == ActivityStatus.CANCELLED),
+                    "notice" to call.request.queryParameters["notice"].orEmpty()
+                )
+            )
+        )
+    }
+
+    get("/activities/{id}/qr.png") {
+        val activity = activities.byId(call.parameters["id"].orEmpty())
+        if (activity == null) {
+            call.respondText("Activity not found", status = HttpStatusCode.NotFound)
+            return@get
+        }
+
+        val origin = call.request.origin
+        val base = if ((origin.scheme == "http" && origin.serverPort == 80) ||
+            (origin.scheme == "https" && origin.serverPort == 443)
+        ) {
+            "${origin.scheme}://${origin.serverHost}"
+        } else {
+            "${origin.scheme}://${origin.serverHost}:${origin.serverPort}"
+        }
+
+        val link = "$base/a/${activity.id}?t=${activity.qrToken}"
+        call.respondBytes(qrPng(link), ContentType.Image.PNG)
+    }
+
+    /**
+     * Short link behind the QR code. The token check stops people from opening
+     * another activity by editing the id in the URL.
+     */
+    get("/a/{id}") {
+        val activity = activities.byId(call.parameters["id"].orEmpty())
+        val token = call.request.queryParameters["t"].orEmpty()
+
+        if (activity == null || activity.qrToken.isBlank() || token != activity.qrToken) {
+            call.respondText("This sign-up link is not valid.", status = HttpStatusCode.BadRequest)
+            return@get
+        }
+        call.respondRedirect("/activities/${activity.id}")
+    }
+
+    /**
+     * Form post from the detail page. Kept here rather than in the JSON API so
+     * the button works with a normal browser post and a redirect back.
+     */
+    post("/activities/{id}/register") {
+        val activity = activities.byId(call.parameters["id"].orEmpty())
+        if (activity == null) {
+            call.respondText("Activity not found", status = HttpStatusCode.NotFound)
+            return@post
+        }
+
+        val user = call.sessionUser(users)
+        if (user == null || user.role != Role.STUDENT) {
+            call.respondRedirect("/login")
+            return@post
+        }
+
+        val deadline = parseTime(activity.deadline)
+        val already = registrations.find(activity.id, user.id) != null
+        val full = registrations.countFor(activity.id) >= activity.capacity
+
+        val notice = when {
+            activity.status != ActivityStatus.APPROVED -> "closed"
+            deadline != null && LocalDateTime.now().isAfter(deadline) -> "closed"
+            already -> "already"
+            full -> "full"
+            else -> {
+                registrations.add(
+                    Registration(
+                        id = newId("r"),
+                        activityId = activity.id,
+                        userId = user.id,
+                        createdAt = nowText()
+                    )
+                )
+                "joined"
+            }
+        }
+
+        call.respondRedirect("/activities/${activity.id}?notice=$notice")
     }
 }
