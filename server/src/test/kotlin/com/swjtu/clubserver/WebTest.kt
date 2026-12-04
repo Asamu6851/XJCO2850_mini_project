@@ -46,19 +46,35 @@ class WebTest {
             followRedirects = true
         }
         session.post("/login") {
-            setBody(FormDataContent(Parameters.build { append("studentNo", studentNo) }))
+            setBody(FormDataContent(Parameters.build { append("studentNo", studentNo); append("password", "123456") }))
         }
         return session
     }
 
     @Test
-    fun loginPageListsTheSeededUsers() = web {
+    fun loginPageHasTheStandardForm() = web {
         val response = client.get("/login")
         assertEquals(HttpStatusCode.OK, response.status)
 
         val html = response.bodyAsText()
-        assertTrue(html.contains("Yufeng Qin"))
-        assertTrue(html.contains("T0001"))
+        assertTrue(html.contains("Student number"))
+        assertTrue(html.contains("type=\"password\""))
+        assertTrue("should not list the accounts as buttons", !html.contains("class=\"accounts\""))
+    }
+
+    @Test
+    fun loginWithTheWrongPasswordShowsAnError() = web {
+        val noRedirect = createClient { followRedirects = false }
+
+        val response = noRedirect.post("/login") {
+            setBody(FormDataContent(Parameters.build {
+                append("studentNo", "20210001")
+                append("password", "not-123456")
+            }))
+        }
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.bodyAsText().contains("Wrong student number or password"))
     }
 
     @Test
@@ -86,7 +102,7 @@ class WebTest {
         val noRedirect = createClient { followRedirects = false }
 
         val response = noRedirect.post("/login") {
-            setBody(FormDataContent(Parameters.build { append("studentNo", "20210001") }))
+            setBody(FormDataContent(Parameters.build { append("studentNo", "20210001"); append("password", "123456") }))
         }
 
         assertEquals(HttpStatusCode.Found, response.status)
@@ -168,7 +184,7 @@ class WebTest {
         }
 
         session.post("/login") {
-            setBody(FormDataContent(Parameters.build { append("studentNo", "20210001") }))
+            setBody(FormDataContent(Parameters.build { append("studentNo", "20210001"); append("password", "123456") }))
         }
 
         val before = session.get("/my/registrations")

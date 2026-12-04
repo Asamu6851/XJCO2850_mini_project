@@ -3,7 +3,10 @@ package com.swjtu.clubserver.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class LoginRequest(val studentNo: String)
+data class LoginRequest(
+    val studentNo: String,
+    val password: String = ""
+)
 
 @Serializable
 data class ActivityRequest(

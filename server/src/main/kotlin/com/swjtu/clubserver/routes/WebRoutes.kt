@@ -61,21 +61,23 @@ fun Route.webRoutes(
                     "title" to "Sign in",
                     "user" to user,
                     "role" to user?.role?.name,
-                    "users" to users.all()
+                    "studentNo" to ""
                 )
             )
         )
     }
 
     /**
-     * Demo login: the form posts the student number of the account whose button
-     * was clicked. No password, as agreed in the brief.
+     * Demo login: seeded accounts, password checked against the stored hash.
+     * No password reset, no "remember me", nothing the brief said we could skip.
      */
     post("/login") {
-        val studentNo = call.receiveParameters()["studentNo"].orEmpty().trim()
+        val params = call.receiveParameters()
+        val studentNo = params["studentNo"].orEmpty().trim()
+        val password = params["password"].orEmpty()
         val user = users.byStudentNo(studentNo)
 
-        if (user == null) {
+        if (user == null || !users.passwordMatches(user, password)) {
             call.respond(
                 FreeMarkerContent(
                     "login.ftl",
@@ -83,8 +85,8 @@ fun Route.webRoutes(
                         "title" to "Sign in",
                         "user" to null,
                         "role" to null,
-                        "users" to users.all(),
-                        "error" to "No account with that student number"
+                        "studentNo" to studentNo,
+                        "error" to "Wrong student number or password."
                     )
                 )
             )

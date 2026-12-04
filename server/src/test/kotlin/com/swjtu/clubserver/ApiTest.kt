@@ -50,7 +50,7 @@ class ApiTest {
     private suspend fun HttpClient.loginAs(studentNo: String): User {
         val response = post("/api/login") {
             contentType(ContentType.Application.Json)
-            setBody("""{"studentNo":"$studentNo"}""")
+            setBody("""{"studentNo":"$studentNo","password":"123456"}""")
         }
         assertEquals(HttpStatusCode.OK, response.status)
         val body = json.decodeFromString<ApiResponse<User>>(response.bodyAsText())
@@ -96,7 +96,7 @@ class ApiTest {
     fun loginReturnsTheSeededUser() = api {
         val response = client.post("/api/login") {
             contentType(ContentType.Application.Json)
-            setBody("""{"studentNo":"20210001"}""")
+            setBody("""{"studentNo":"20210001","password":"123456"}""")
         }
         assertEquals(HttpStatusCode.OK, response.status)
 
@@ -110,9 +110,18 @@ class ApiTest {
     fun loginFailsForAnUnknownStudentNumber() = api {
         val response = client.post("/api/login") {
             contentType(ContentType.Application.Json)
-            setBody("""{"studentNo":"00000000"}""")
+            setBody("""{"studentNo":"00000000","password":"123456"}""")
         }
-        assertEquals(HttpStatusCode.NotFound, response.status)
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+    }
+
+    @Test
+    fun loginFailsWithTheWrongPassword() = api {
+        val response = client.post("/api/login") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"studentNo":"20210001","password":"not-123456"}""")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
     }
 
     @Test
