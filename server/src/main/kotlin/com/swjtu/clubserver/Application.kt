@@ -1,26 +1,33 @@
 package com.swjtu.clubserver
 
 import com.swjtu.clubserver.model.ApiResponse
+import com.swjtu.clubserver.model.UserSession
 import com.swjtu.clubserver.routes.activityRoutes
 import com.swjtu.clubserver.routes.authRoutes
 import com.swjtu.clubserver.routes.clubRoutes
 import com.swjtu.clubserver.routes.registrationRoutes
+import com.swjtu.clubserver.routes.webRoutes
 import com.swjtu.clubserver.storage.ActivityStore
 import com.swjtu.clubserver.storage.ClubStore
 import com.swjtu.clubserver.storage.RegistrationStore
 import com.swjtu.clubserver.storage.UserStore
 import com.swjtu.clubserver.util.ensureSeedFiles
+import freemarker.cache.ClassTemplateLoader
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.freemarker.FreeMarker
+import io.ktor.server.http.content.staticResources
 import io.ktor.server.plugins.callloging.CallLogging
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.response.respond
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
+import io.ktor.server.sessions.Sessions
+import io.ktor.server.sessions.cookie
 import kotlinx.serialization.json.Json
 import java.io.File
 
@@ -42,6 +49,22 @@ fun Application.module(dataDir: File = defaultDataDir()) {
             encodeDefaults = true
         })
     }
+
+    install(FreeMarker) {
+        // templates live next to the other resources, so a fat jar still works
+        templateLoader = ClassTemplateLoader(this::class.java.classLoader, "templates")
+        defaultEncoding = "UTF-8"
+    }
+
+    // Cookie session for the web pages. The API keeps using X-User-Id.
+    install(Sessions) {
+        cookie<UserSession>("club_session") {
+            cookie.path = "/"
+            cookie.httpOnly = true
+            cookie.maxAgeInSeconds = 7L * 24 * 60 * 60
+        }
+    }
+
     install(CallLogging)
 
     val users = UserStore(File(dataDir, "users.csv"))
@@ -50,6 +73,8 @@ fun Application.module(dataDir: File = defaultDataDir()) {
     val registrations = RegistrationStore(File(dataDir, "registrations.csv"))
 
     routing {
+        staticResources("/static", "static")
+
         get("/api/health") {
             call.respond(ApiResponse(0, "ok", "club server is up"))
         }
@@ -58,6 +83,8 @@ fun Application.module(dataDir: File = defaultDataDir()) {
         clubRoutes(clubs)
         activityRoutes(users, clubs, activities, registrations)
         registrationRoutes(users, clubs, activities, registrations)
+
+        webRoutes(users, clubs, activities, registrations)
     }
 }
 
