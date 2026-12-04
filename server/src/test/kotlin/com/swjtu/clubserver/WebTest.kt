@@ -263,4 +263,79 @@ class WebTest {
         assertEquals(HttpStatusCode.OK, response.status)
         assertTrue(response.bodyAsText().contains("Poetry Night"))
     }
+
+    @Test
+    fun reviewQueueIsOnlyForTeachers() = web {
+        val anonymous = createClient { followRedirects = false }
+        val anonResponse = anonymous.get("/review")
+        assertEquals(HttpStatusCode.Found, anonResponse.status)
+        assertEquals("/login", anonResponse.headers[HttpHeaders.Location])
+
+        val student = loggedIn("20210001")
+        val studentResponse = student.get("/review")
+        assertEquals(HttpStatusCode.OK, studentResponse.status)
+        assertTrue("student is sent to the login page", studentResponse.bodyAsText().contains("Student number"))
+    }
+
+    @Test
+    fun teacherSeesThePendingActivity() = web {
+        val teacher = loggedIn("T0001")
+
+        val response = teacher.get("/review")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.bodyAsText().contains("3v3 Basketball Tournament"))
+    }
+
+    @Test
+    fun teacherCanApproveAnActivity() = web {
+        val teacher = loggedIn("T0001")
+
+        val review = teacher.post("/activities/a3/review") {
+            setBody(FormDataContent(Parameters.build { append("decision", "approve") }))
+        }
+        assertEquals(HttpStatusCode.Found, review.status)
+
+        val list = teacher.get("/activities")
+        assertTrue(list.bodyAsText().contains("3v3 Basketball Tournament"))
+    }
+
+    @Test
+    fun rejectingWithoutAReasonIsRefused() = web {
+        val teacher = loggedIn("T0001")
+
+        val review = teacher.post("/activities/a3/review") {
+            setBody(FormDataContent(Parameters.build {
+                append("decision", "reject")
+                append("reason", "")
+            }))
+        }
+
+        assertEquals(HttpStatusCode.Found, review.status)
+        assertEquals("/review?notice=needreason", review.headers[HttpHeaders.Location])
+    }
+
+    @Test
+    fun organiserSeesTheAttendeeList() = web {
+        val organiser = loggedIn("20200002")
+
+        val response = organiser.get("/my/activities")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        val html = response.bodyAsText()
+        assertTrue(html.contains("Poetry Night"))
+        assertTrue("seeded attendee should be listed", html.contains("Yufeng Qin"))
+        assertTrue(html.contains("Mei Lin"))
+    }
+
+    @Test
+    fun organiserCanCancelAnActivity() = web {
+        val organiser = loggedIn("20200002")
+
+        val cancel = organiser.post("/activities/a1/cancel")
+        assertEquals(HttpStatusCode.Found, cancel.status)
+
+        val list = organiser.get("/activities")
+        assertFalse("cancelled activity should be hidden", list.bodyAsText().contains("Poetry Night"))
+    }
 }

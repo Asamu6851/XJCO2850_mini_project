@@ -16,7 +16,11 @@
                 <a href="/my/registrations">My sign-ups</a>
             </#if>
             <#if user?? && role == "ORGANIZER">
+                <a href="/my/activities">My activities</a>
                 <a href="/activities/new">New activity</a>
+            </#if>
+            <#if user?? && role == "TEACHER">
+                <a href="/review">Review</a>
             </#if>
             <#if user??>
                 <span class="who">${user.name}</span>
