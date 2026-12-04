@@ -3,21 +3,22 @@
 **Module:** XJCO2850 mini project
 **Team:** 4 people
 **Timeline:** week 10 to week 14
+**Form:** responsive web app (runs in a phone browser as well as on a laptop)
 
 ## 1. Goal
 
-An Android app where campus clubs publish activities and students sign up by scanning a
-QR code. Organisers manage the sign-ups, a teacher approves activities before they are
-published.
+A campus club activity site where clubs publish activities and students sign up by
+scanning a QR code. Organisers manage the sign-ups, a teacher approves activities before
+they are published.
 
 ## 2. Constraints from the brief
 
 | Constraint | How we handle it |
 |---|---|
-| No full login system expected | Mock login screen: pick a seeded user, no password |
+| No full login system expected | Mock login: pick a seeded user, no password |
 | Use txt / csv instead of a database | Server keeps everything in CSV files, loaded into memory at start |
 | SSO comes later | `AuthService` is a stub; a comment marks where real SSO goes |
-| No hotlinking images | Artwork copied into `android/app/src/main/res/drawable` |
+| No hotlinking images | Artwork copied into `server/src/main/resources/static/img` |
 | One tested feature per week | Each week ends with a merged PR and something we can demo |
 
 ## 3. Scope
@@ -26,9 +27,9 @@ published.
 
 1. Mock login (student / organiser / teacher)
 2. Activity list + keyword search
-3. Activity detail (places left, deadline, QR entry)
-4. Sign up (via QR scan or from the detail page)
-5. "My sign-ups" list
+3. Activity detail (places left, deadline, QR code)
+4. Sign up (from the detail page or by opening the QR link)
+5. "My sign-ups" page
 6. Organiser creates an activity (with validation)
 7. Organiser edits / cancels an activity
 8. Teacher approves or rejects with a reason
@@ -36,14 +37,15 @@ published.
 
 ### Nice to have
 
-10. Local reminder after signing up
+10. "Add to calendar" file (.ics) so the student gets a reminder in their own calendar
 11. Filter by club, sort by time
-12. Organiser can see the attendee list, export as CSV
+12. Organiser can export the attendee list as CSV
 
 ### Out of scope
 
 - Real SSO, SMS / email verification
-- Push notifications, image upload
+- Server push notifications (the .ics file covers reminders)
+- Image upload
 - Waiting list, payment, check-in
 - Multi-language UI (English only, as the module is taught in English)
 
@@ -51,41 +53,37 @@ published.
 
 | Layer | Choice | Why |
 |---|---|---|
-| Android | Kotlin 1.9.22, Compose (BOM 2024.02.00) | What we learned in the labs |
-| Navigation | navigation-compose 2.7.7 | Simple NavHost is enough for 9 screens |
-| Networking | Retrofit 2.9 + kotlinx.serialization | More familiar than Ktor client |
-| Images | Coil 2.5 | Activity covers |
-| QR | zxing-core + zxing-android-embedded | Scanning without writing a camera pipeline |
-| State | ViewModel + StateFlow, no DI framework | `AppContainer` holds the singletons by hand |
-| Local prefs | DataStore | Just the logged-in user |
-| Reminders | AlarmManager + NotificationCompat | Simpler than WorkManager for a one-shot reminder |
 | Server | Ktor 2.3.7 (CIO) | Course material |
+| Templates | Ktor Freemarker | Server-side HTML, no build step, easy to debug |
+| Styling | One hand-written CSS file | No npm, works offline, we can point at every line |
+| Scripts | Small vanilla JS files | Only for the AJAX bits (sign up, cancel, review, attendee list) |
+| Data | JSON over the existing REST API + form posts | Reuse the endpoints the tests already cover |
+| Sessions | Ktor Sessions with a cookie | Keeps the "who am I" state, closer to a real login |
+| QR | ZXing core, PNG rendered by the server | One dependency, no camera code needed |
 | Persistence | CSV, read/write by hand | Brief says no database |
-| Build | Gradle 8.4, JDK 17, minSdk 26, targetSdk 34 | Matches the lab machines |
-| Tests | JUnit 4 + ktor-server-test-host | Server routes only |
-| CI | GitHub Actions: server tests on every PR | Cheap and gives us a green check |
+| Build | Gradle 8.4, JDK 17 | Matches the lab machines |
+| Tests | JUnit 4 + ktor-server-test-host | API and a couple of page tests |
+| CI | GitHub Actions: tests on every PR | Green check on the PR |
 
-Deliberately **not** used: Hilt, Koin, Room, Paging3, multi-module setup, Clean
-Architecture layers, type-safe navigation.
+Deliberately **not** used: React/Vue, npm, a database, an ORM, a template framework with a
+build step, websockets.
 
 ## 5. Repository layout
 
 ```
 XJCO2850_mini_project/
-├── android/
-│   └── app/src/main/java/com/swjtu/clubapp/
-│       ├── AppContainer.kt
-│       ├── data/{api,model,repo}/
-│       ├── ui/{login,list,detail,scan,my,publish,review,components,theme}/
-│       └── util/
 ├── server/
-│   └── src/main/kotlin/com/swjtu/clubserver/
-│       ├── Application.kt
-│       ├── model/
-│       ├── storage/
-│       ├── routes/
-│       └── util/
-│   └── src/main/resources/data/   # seed CSV files
+│   ├── src/main/kotlin/com/swjtu/clubserver/
+│   │   ├── Application.kt
+│   │   ├── model/
+│   │   ├── storage/
+│   │   ├── routes/          # api routes + web routes
+│   │   └── util/
+│   ├── src/main/resources/
+│   │   ├── templates/       # freemarker pages
+│   │   ├── static/          # style.css, app.js, images
+│   │   └── data/            # seed csv files
+│   └── src/test/
 ├── docs/
 └── .github/
 ```
@@ -108,83 +106,66 @@ status = `DRAFT | PENDING | APPROVED | REJECTED | CANCELLED`
 
 Rules:
 
-- After the deadline the status stays APPROVED but the API refuses new sign-ups.
+- After the deadline the status stays APPROVED but the server refuses new sign-ups.
 - Capacity reached → 409.
 - Cancelling an activity sets `status=CANCELLED`, no hard delete.
-- `qrToken` is a random UUID; QR content is `clubapp://activity/{id}?token={qrToken}`.
+- `qrToken` is a random UUID; the QR image encodes `{baseUrl}/a/{id}?t={qrToken}`.
 - Fields may not contain commas (we split on commas) — noted in `CsvStore`.
 
-## 7. API
+## 7. Pages and endpoints
 
-| Method | Path | What | Who |
+| Page | Path | Who | Talks to |
 |---|---|---|---|
-| POST | `/api/login` | body `{studentNo}`, returns the user | anyone |
-| GET | `/api/clubs` | club list | logged in |
-| GET | `/api/activities` | list, `?keyword=&clubId=&status=` | logged in |
-| GET | `/api/activities/{id}` | detail + registered count | logged in |
-| POST | `/api/activities` | create (status PENDING) | organiser |
-| PUT | `/api/activities/{id}` | edit | owner |
-| POST | `/api/activities/{id}/cancel` | cancel | owner |
-| GET | `/api/activities/pending` | waiting for review | teacher |
-| POST | `/api/activities/{id}/review` | body `{approved, reason}` | teacher |
-| POST | `/api/activities/{id}/register` | sign up | student |
-| DELETE | `/api/registrations/{id}` | cancel sign-up | owner |
-| GET | `/api/me/registrations` | my sign-ups | student |
-| GET | `/api/activities/{id}/registrations` | attendee list | owner |
+| Login | `/login` | anyone | `POST /api/login` |
+| Activity list | `/activities` | everyone | `GET /api/activities` |
+| Activity detail | `/activities/{id}` | everyone | `GET /api/activities/{id}` |
+| Short QR link | `/a/{id}?t=...` | everyone | redirects to the detail page |
+| Publish form | `/activities/new` | organiser | `POST /api/activities` |
+| Edit form | `/activities/{id}/edit` | owner | `PUT /api/activities/{id}` |
+| My activities | `/my/activities` | organiser | `GET /api/activities?status=...` |
+| My sign-ups | `/my/registrations` | student | `GET /api/me/registrations` |
+| Review queue | `/review` | teacher | `GET /api/activities/pending` |
+| QR image | `/activities/{id}/qr.png` | everyone | - |
 
-Every response is `{code, message, data}` with `code = 0` on success. The current user is
-passed in the `X-User-Id` header — demo only, real auth later.
+The JSON API from `docs/plan.md` section 7 is unchanged; the pages either render on the
+server or call it with `fetch`.
 
-## 8. Screens
-
-| # | Screen | Notes | Owner |
-|---|---|---|---|
-| 1 | Login | Dropdown of seeded users | B |
-| 2 | Activity list | Search box, cards, pull to refresh, empty state | B |
-| 3 | Activity detail | Info, places left, sign-up, QR button | B |
-| 4 | Scan | Camera preview + manual code entry | C |
-| 5 | My sign-ups | List, cancel, set reminder | C |
-| 6 | Publish / edit | Form, required fields, date/time pickers | D |
-| 7 | My activities (organiser) | My posts, attendee list, cancel | D |
-| 8 | Pending review (teacher) | Approve / reject with reason | D |
-| 9 | Profile | Current role, logout, about | A |
-
-## 9. Who does what
+## 8. Who does what
 
 | Member | Role | Owns |
 |---|---|---|
-| Yufeng Qin (A) | Lead / server | `server/**`: Ktor setup, CSV storage, login, activity CRUD, review endpoints, tests, CI |
-| Jiahao Geng (B) | Android browsing | Android project setup, network layer, login, list, search, detail |
-| Boyuan Ding (C) | Android sign-up | QR scan, sign-up, my sign-ups, cancel, reminders |
-| Luyang Chen (D) | Android admin + QA | Publish/edit form, organiser views, teacher review, UI polish, docs |
+| Yufeng Qin (A) | Lead / server | Ktor setup, sessions, QR image, API, tests, CI |
+| Jiahao Geng (B) | Browsing | base layout, activity list, search, detail page |
+| Boyuan Ding (C) | Sign-up | sign-up / cancel buttons, my sign-ups page, .ics download |
+| Luyang Chen (D) | Admin + QA | publish/edit form, my activities, review queue, CSS polish, docs |
 
 Review pairs: A ↔ D, B ↔ C. Nobody approves their own PR.
 
-## 10. Weekly milestones
+## 9. Weekly milestones
 
 | Week | Goal | Demo-able result | Who |
 |---|---|---|---|
-| 10 | Requirements, API draft, UI sketches | `docs/`, sketches | all |
-| 11 | Server skeleton + login + list API; Android skeleton + list/detail | Activities from CSV shown in the app | A, B |
-| 12 | Publish + review + scan sign-up | Full happy path works | A, C, D |
-| 13 | My sign-ups, cancel, reminders, bug fixing | Main flows stable | C, D |
+| 10 | Requirements, API draft, page sketches | `docs/`, sketches | all |
+| 11 | Server skeleton + API; base layout + login + list | Activities from CSV shown in a browser | A, B |
+| 12 | Publish + review + sign-up | Full happy path works in the browser | A, C, D |
+| 13 | My sign-ups, calendar file, bug fixing | Main flows stable | C, D |
 | 14 | Polish, tests, slides, screen recording | Demo video + slides | all |
 
-## 11. Definition of done
+## 10. Definition of done
 
-- [ ] Four main flows work end to end
+- [ ] Four main flows work end to end in a browser
 - [ ] `./gradlew test` in `server/` passes; login, publish, review, sign-up, capacity covered
-- [ ] APK installs and runs on the emulator / a real phone without crashing
+- [ ] Pages look fine at 375px wide (phone) and 1280px (laptop)
 - [ ] README explains setup in three steps
 - [ ] Every feature has a PR with a review and is merged into `main`
 - [ ] Wiki has design notes and at least three meeting notes
 
-## 12. Risks
+## 11. Risks
 
 | Risk | Fallback |
 |---|---|
-| Emulator camera / performance issues | Demo on a real phone; scan screen also accepts a manual code |
-| Networking between phone and laptop | Server on `0.0.0.0:8080`; emulator uses `10.0.2.2` |
-| ZXing dependency fails to build | Keep the manual code entry, QR becomes optional |
-| Running out of time | Drop reminders and filters, keep the must-have list |
+| Freemarker setup fights us | Render strings with `respondText` as a last resort |
+| QR image library fails to build | Show the link as text, QR becomes optional |
+| Networking between phone and laptop | Server on `0.0.0.0:8080`; phone uses `http://<laptop-ip>:8080` |
+| Running out of time | Drop the .ics and the filters, keep the must-have list |
 | A member drops out | D takes over that area, noted in the PR |
