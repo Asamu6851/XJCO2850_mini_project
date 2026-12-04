@@ -33,6 +33,7 @@
                     <#else>
                         <span class="badge">Signed up ${item.createdAt}</span>
                     </#if>
+                    <a class="quiet small" href="/my/registrations/${item.id}/calendar.ics">Add to calendar</a>
                     <form method="post" action="/registrations/${item.id}/cancel">
                         <button type="submit" class="secondary">Cancel</button>
                     </form>
