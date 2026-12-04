@@ -12,6 +12,9 @@
         <a class="brand" href="/activities">Campus Clubs</a>
         <nav class="nav">
             <a href="/activities">Activities</a>
+            <#if user?? && role == "STUDENT">
+                <a href="/my/registrations">My sign-ups</a>
+            </#if>
             <#if user??>
                 <span class="who">${user.name}</span>
                 <a class="quiet" href="/logout">Sign out</a>
