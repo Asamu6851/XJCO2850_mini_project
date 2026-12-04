@@ -35,3 +35,6 @@ desktop.ini
 # Logs and temp
 *.log
 hs_err_pid*
+
+# runtime copy of the seed csv files
+server/data/
