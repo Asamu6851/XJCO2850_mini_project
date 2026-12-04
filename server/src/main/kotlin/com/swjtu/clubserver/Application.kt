@@ -1,11 +1,15 @@
 package com.swjtu.clubserver
 
 import com.swjtu.clubserver.model.ApiResponse
+import com.swjtu.clubserver.routes.activityRoutes
+import com.swjtu.clubserver.routes.authRoutes
 import com.swjtu.clubserver.routes.clubRoutes
+import com.swjtu.clubserver.routes.registrationRoutes
 import com.swjtu.clubserver.storage.ActivityStore
 import com.swjtu.clubserver.storage.ClubStore
 import com.swjtu.clubserver.storage.RegistrationStore
 import com.swjtu.clubserver.storage.UserStore
+import com.swjtu.clubserver.util.ensureSeedFiles
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.call
@@ -26,7 +30,11 @@ fun main() {
     }.start(wait = true)
 }
 
-fun Application.module() {
+/**
+ * The data directory is a parameter so the tests can point it at a temp folder
+ * and not touch the real CSV files.
+ */
+fun Application.module(dataDir: File = defaultDataDir()) {
     install(ContentNegotiation) {
         json(Json {
             prettyPrint = true
@@ -35,10 +43,6 @@ fun Application.module() {
         })
     }
     install(CallLogging)
-
-    // The seed files live in resources so a fresh clone works with one command.
-    // They get copied to ./data on first run and the app writes back there.
-    val dataDir = prepareDataDir()
 
     val users = UserStore(File(dataDir, "users.csv"))
     val clubs = ClubStore(File(dataDir, "clubs.csv"))
@@ -50,32 +54,15 @@ fun Application.module() {
             call.respond(ApiResponse(0, "ok", "club server is up"))
         }
 
+        authRoutes(users)
         clubRoutes(clubs)
+        activityRoutes(users, clubs, activities, registrations)
+        registrationRoutes(users, clubs, activities, registrations)
     }
-
-    // keep the references alive for the next PR - routes for these arrive with
-    // the activities API
-    println("loaded ${users.all().size} users, ${clubs.all().size} clubs, " +
-        "${activities.all().size} activities, ${registrations.all().size} registrations")
 }
 
-private fun prepareDataDir(): File {
+private fun defaultDataDir(): File {
     val dir = File("data")
-    dir.mkdirs()
-
-    val seeds = listOf("users.csv", "clubs.csv", "activities.csv", "registrations.csv")
-    for (name in seeds) {
-        val target = File(dir, name)
-        if (target.exists()) continue
-
-        val stream = Thread.currentThread().contextClassLoader.getResourceAsStream("data/$name")
-        if (stream == null) {
-            println("seed data/$name is missing - that table will start empty")
-            continue
-        }
-        stream.use { input ->
-            target.outputStream().use { output -> input.copyTo(output) }
-        }
-    }
+    ensureSeedFiles(dir)
     return dir
 }
