@@ -15,6 +15,9 @@
             <#if user?? && role == "STUDENT">
                 <a href="/my/registrations">My sign-ups</a>
             </#if>
+            <#if user?? && role == "ORGANIZER">
+                <a href="/activities/new">New activity</a>
+            </#if>
             <#if user??>
                 <span class="who">${user.name}</span>
                 <a class="quiet" href="/logout">Sign out</a>
