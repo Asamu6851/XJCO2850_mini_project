@@ -5,6 +5,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class Role { STUDENT, ORGANIZER, TEACHER }
 
+/** New accounts are either usable straight away or waiting for a teacher. */
+@Serializable
+enum class AccountStatus { ACTIVE, PENDING, REJECTED }
+
 @Serializable
 enum class ActivityStatus { DRAFT, PENDING, APPROVED, REJECTED, CANCELLED }
 
@@ -14,7 +18,8 @@ data class User(
     val studentNo: String,
     val name: String,
     val role: Role,
-    val clubId: String = ""
+    val clubId: String = "",
+    val status: AccountStatus = AccountStatus.ACTIVE
 )
 
 @Serializable
