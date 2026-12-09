@@ -6,9 +6,9 @@ import com.swjtu.clubserver.util.sha256
 import java.io.File
 
 /**
- * Users are read only - the demo never creates accounts, it just signs in with
- * one of the seeded ones. The password hash stays in this class so it never
- * ends up in an API response.
+ * Users are read only - the system never creates accounts, people sign in with
+ * the accounts the club management office seeded. The password hash stays in
+ * this class so it never ends up in an API response.
  */
 class UserStore(file: File) {
 

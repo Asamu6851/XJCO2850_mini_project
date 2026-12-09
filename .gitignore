@@ -36,5 +36,8 @@ desktop.ini
 *.log
 hs_err_pid*
 
+# Office lock files
+~$*
+
 # runtime copy of the seed csv files
 server/data/

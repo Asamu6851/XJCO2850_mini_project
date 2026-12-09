@@ -48,9 +48,10 @@ curl http://localhost:8080/api/clubs
 
 On a phone (same Wi-Fi): `http://<your-laptop-ip>:8080`.
 
-## Demo accounts
+## Test accounts
 
-Sign in with a student number and password. All seeded accounts use `123456`.
+The accounts are seeded with the project. Sign in with a student number and password;
+the seeded accounts all use `123456`.
 
 | Role | Student number |
 |---|---|
@@ -71,8 +72,9 @@ or password reset, as the brief does not ask for a full identity system.
 
 ![Activity detail with the sign-up QR code](docs/screenshots/detail.png)
 
-A step-by-step demo script (accounts, flows, likely questions) is in [docs/demo.md](docs/demo.md).
-The week 14 presentation is [docs/XJCO2850-demo-slides.pptx](docs/XJCO2850-demo-slides.pptx).
+A step-by-step walkthrough script (accounts, flows, likely questions) is in
+[docs/walkthrough.md](docs/walkthrough.md). The week 14 presentation is
+[docs/XJCO2850-demo-slides.pptx](docs/XJCO2850-demo-slides.pptx).
 
 ## Team
 
@@ -94,7 +96,7 @@ The week 14 presentation is [docs/XJCO2850-demo-slides.pptx](docs/XJCO2850-demo-
 - [x] Publish and edit forms
 - [x] Review queue and organiser pages
 - [x] Calendar file for reminders
-- [x] Demo build, screenshots and demo script
+- [x] Presentation build, screenshots and walkthrough script
 
 ## Notes
 
@@ -104,4 +106,4 @@ The week 14 presentation is [docs/XJCO2850-demo-slides.pptx](docs/XJCO2850-demo-
 - Images are served from `server/src/main/resources/static/img`; we do not hotlink
   anything from the university website.
 - The QR code points at `/a/{id}?t=...`, which redirects to the activity page. Opening it
-  on a phone is the "scan" step for the demo.
+  on a phone is the "scan" step for the walkthrough.
