@@ -10,6 +10,7 @@
         </#if>
 
         <form method="post" action="/login" class="login-form">
+            <input type="hidden" name="next" value="${next!}">
             <label>
                 <span>Student number</span>
                 <input type="text" name="studentNo" value="${studentNo!}" autocomplete="username"

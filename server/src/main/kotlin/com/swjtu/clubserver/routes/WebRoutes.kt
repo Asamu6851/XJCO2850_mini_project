@@ -24,6 +24,7 @@ import io.ktor.server.application.call
 import io.ktor.server.freemarker.FreeMarkerContent
 import io.ktor.server.plugins.origin
 import io.ktor.server.request.receiveParameters
+import io.ktor.server.request.uri
 import io.ktor.server.response.respond
 import io.ktor.server.response.header
 import io.ktor.server.response.respondBytes
@@ -36,7 +37,15 @@ import io.ktor.server.sessions.clear
 import io.ktor.server.sessions.get
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
+import java.net.URLEncoder
 import java.time.LocalDateTime
+
+/** Only same-site paths, so ?next= cannot send someone to another site. */
+private fun safeNext(raw: String?): String? {
+    if (raw.isNullOrBlank()) return null
+    if (!raw.startsWith("/") || raw.startsWith("//")) return null
+    return raw
+}
 
 fun Route.webRoutes(
     users: UserStore,
@@ -64,7 +73,8 @@ fun Route.webRoutes(
                     "title" to "Sign in",
                     "user" to user,
                     "role" to user?.role?.name,
-                    "studentNo" to ""
+                    "studentNo" to "",
+                    "next" to (safeNext(call.request.queryParameters["next"]) ?: "")
                 )
             )
         )
@@ -78,6 +88,7 @@ fun Route.webRoutes(
         val params = call.receiveParameters()
         val studentNo = params["studentNo"].orEmpty().trim()
         val password = params["password"].orEmpty()
+        val next = safeNext(params["next"])
         val user = users.byStudentNo(studentNo)
 
         if (user == null || !users.passwordMatches(user, password)) {
@@ -89,6 +100,7 @@ fun Route.webRoutes(
                         "user" to null,
                         "role" to null,
                         "studentNo" to studentNo,
+                        "next" to (next ?: ""),
                         "error" to "Wrong student number or password."
                     )
                 )
@@ -97,7 +109,7 @@ fun Route.webRoutes(
         }
 
         call.sessions.set(UserSession(user.id))
-        call.respondRedirect("/activities")
+        call.respondRedirect(next ?: "/activities")
     }
 
     get("/logout") {
@@ -106,6 +118,13 @@ fun Route.webRoutes(
     }
 
     get("/activities") {
+        val user = call.sessionUser(users)
+        if (user == null) {
+            val next = URLEncoder.encode(call.request.uri, "UTF-8")
+            call.respondRedirect("/login?next=$next")
+            return@get
+        }
+
         val keyword = call.request.queryParameters["q"].orEmpty().trim()
 
         var visible = activities.all().filter { it.status == ActivityStatus.APPROVED }
@@ -117,14 +136,13 @@ fun Route.webRoutes(
             }
         }
 
-        val user = call.sessionUser(users)
         call.respond(
             FreeMarkerContent(
                 "activities.ftl",
                 mapOf(
                     "title" to "Activities",
                     "user" to user,
-                    "role" to user?.role?.name,
+                    "role" to user.role.name,
                     "q" to keyword,
                     "activities" to visible.sortedBy { it.startTime }.map { detail(it) }
                 )
@@ -133,15 +151,21 @@ fun Route.webRoutes(
     }
 
     get("/activities/{id}") {
+        val user = call.sessionUser(users)
+        if (user == null) {
+            val next = URLEncoder.encode(call.request.uri, "UTF-8")
+            call.respondRedirect("/login?next=$next")
+            return@get
+        }
+
         val activity = activities.byId(call.parameters["id"].orEmpty())
         if (activity == null) {
             call.respondText("Activity not found", status = HttpStatusCode.NotFound)
             return@get
         }
 
-        val user = call.sessionUser(users)
-        val owner = user != null && user.id == activity.createdBy
-        val teacher = user?.role == Role.TEACHER
+        val owner = user.id == activity.createdBy
+        val teacher = user.role == Role.TEACHER
 
         // students only ever see approved activities; the owner and the teacher
         // can preview one that is still waiting for review
@@ -152,7 +176,7 @@ fun Route.webRoutes(
 
         val count = registrations.countFor(activity.id)
         val deadline = parseTime(activity.deadline)
-        val myRegistration = user?.let { registrations.find(activity.id, it.id) }
+        val myRegistration = registrations.find(activity.id, user.id)
 
         call.respond(
             FreeMarkerContent(
@@ -160,7 +184,7 @@ fun Route.webRoutes(
                 mapOf(
                     "title" to activity.title,
                     "user" to user,
-                    "role" to user?.role?.name,
+                    "role" to user.role.name,
                     "activity" to activity,
                     "clubName" to clubs.nameOf(activity.clubId),
                     "signedUp" to count,

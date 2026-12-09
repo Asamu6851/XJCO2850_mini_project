@@ -11,7 +11,9 @@
     <div class="topbar-inner">
         <a class="brand" href="/activities">Campus Clubs</a>
         <nav class="nav">
-            <a href="/activities">Activities</a>
+            <#if user??>
+                <a href="/activities">Activities</a>
+            </#if>
             <#if user?? && role == "STUDENT">
                 <a href="/my/registrations">My sign-ups</a>
             </#if>
