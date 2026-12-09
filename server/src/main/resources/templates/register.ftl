@@ -34,11 +34,8 @@
             </label>
             <label id="club-field">
                 <span>Club you organise for</span>
-                <select name="clubId">
-                    <#list clubs as club>
-                        <option value="${club.id}" <#if values.clubId! == club.id>selected</#if>>${club.name}</option>
-                    </#list>
-                </select>
+                <input type="text" name="clubName" value="${values.clubName!}" maxlength="80"
+                       placeholder="e.g. Robotics Club" required>
             </label>
 
             <button type="submit">Create account</button>

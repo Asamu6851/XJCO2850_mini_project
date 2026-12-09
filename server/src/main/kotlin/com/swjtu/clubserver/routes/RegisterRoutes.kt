@@ -1,6 +1,7 @@
 package com.swjtu.clubserver.routes
 
 import com.swjtu.clubserver.model.AccountStatus
+import com.swjtu.clubserver.model.Club
 import com.swjtu.clubserver.model.Role
 import com.swjtu.clubserver.model.User
 import com.swjtu.clubserver.model.UserSession
@@ -51,14 +52,14 @@ fun Route.registerRoutes(users: UserStore, clubs: ClubStore) {
         val studentNo = params["studentNo"].orEmpty().trim()
         val password = params["password"].orEmpty()
         val roleName = params["role"].orEmpty()
-        val clubId = params["clubId"].orEmpty()
+        val clubName = params["clubName"].orEmpty().trim()
         val role = runCatching { Role.valueOf(roleName) }.getOrNull()
 
         val values = mapOf(
             "name" to name,
             "studentNo" to studentNo,
             "role" to roleName,
-            "clubId" to clubId
+            "clubName" to clubName
         )
 
         suspend fun showError(message: String) = call.respond(
@@ -95,9 +96,25 @@ fun Route.registerRoutes(users: UserStore, clubs: ClubStore) {
             showError("Pick a role: student, organiser or teacher.")
             return@post
         }
-        if (role == Role.ORGANIZER && clubId.isBlank()) {
-            showError("Pick the club you organise for.")
+        if (role == Role.ORGANIZER && clubName.isBlank()) {
+            showError("Type the club you organise for.")
             return@post
+        }
+
+        // Organisers type the club name, so reuse the row when it already exists
+        // and create it otherwise. The teacher still has to approve the account.
+        val clubId = if (role == Role.ORGANIZER) {
+            clubs.findByName(clubName)?.id ?: run {
+                val created = Club(
+                    id = newId("c"),
+                    name = clubName.replace(",", "/"),
+                    description = "Added when an organiser registered"
+                )
+                clubs.add(created)
+                created.id
+            }
+        } else {
+            ""
         }
 
         val status = if (role == Role.STUDENT) AccountStatus.ACTIVE else AccountStatus.PENDING
@@ -106,7 +123,7 @@ fun Route.registerRoutes(users: UserStore, clubs: ClubStore) {
             studentNo = studentNo,
             name = name.replace(",", "/"),
             role = role,
-            clubId = if (role == Role.ORGANIZER) clubId else "",
+            clubId = clubId,
             status = status
         )
         users.add(user, password)

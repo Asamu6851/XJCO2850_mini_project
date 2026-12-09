@@ -452,7 +452,7 @@ class WebTest {
         }
 
         val response = session.post("/register") {
-            setBody(registerForm("Oscar Organiser", "20208888", "secret123", "ORGANIZER", "c1"))
+            setBody(registerForm("Oscar Organiser", "20208888", "secret123", "ORGANIZER", "Literature Club"))
         }
 
         assertEquals(HttpStatusCode.Found, response.status)
@@ -503,7 +503,7 @@ class WebTest {
             followRedirects = false
         }
         newcomer.post("/register") {
-            setBody(registerForm("Rita Rejected", "20207777", "secret123", "ORGANIZER", "c1"))
+            setBody(registerForm("Rita Rejected", "20207777", "secret123", "ORGANIZER", "Literature Club"))
         }
 
         val teacher = loggedIn("T0001")
@@ -534,18 +534,44 @@ class WebTest {
         assertTrue(second.bodyAsText().contains("already has an account"))
     }
 
+    @Test
+    fun organiserCanTypeANewClubName() = web {
+        val newcomer = createClient {
+            install(HttpCookies)
+            followRedirects = false
+        }
+        newcomer.post("/register") {
+            setBody(registerForm("Noah Newclub", "20205555", "secret123", "ORGANIZER", "Robotics Club"))
+        }
+
+        val teacher = loggedIn("T0001")
+        val queue = teacher.get("/accounts")
+        assertTrue("typed club name should reach the queue", queue.bodyAsText().contains("Robotics Club"))
+
+        val accountId = accountIdFrom(queue.bodyAsText(), "approve")
+        teacher.post("/accounts/$accountId/approve")
+
+        newcomer.post("/login") {
+            setBody(FormDataContent(Parameters.build {
+                append("studentNo", "20205555")
+                append("password", "secret123")
+            }))
+        }
+        assertEquals(HttpStatusCode.OK, newcomer.get("/activities/new").status)
+    }
+
     private fun registerForm(
         name: String,
         studentNo: String,
         password: String,
         role: String,
-        clubId: String = ""
+        clubName: String = ""
     ): FormDataContent = FormDataContent(Parameters.build {
         append("name", name)
         append("studentNo", studentNo)
         append("password", password)
         append("role", role)
-        if (clubId.isNotBlank()) append("clubId", clubId)
+        if (clubName.isNotBlank()) append("clubName", clubName)
     })
 
     private fun accountIdFrom(html: String, action: String): String =
