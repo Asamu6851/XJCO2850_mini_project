@@ -1,5 +1,6 @@
 package com.swjtu.clubserver.routes
 
+import com.swjtu.clubserver.model.AccountStatus
 import com.swjtu.clubserver.model.Activity
 import com.swjtu.clubserver.model.ActivityDetail
 import com.swjtu.clubserver.model.ActivityStatus
@@ -74,7 +75,8 @@ fun Route.webRoutes(
                     "user" to user,
                     "role" to user?.role?.name,
                     "studentNo" to "",
-                    "next" to (safeNext(call.request.queryParameters["next"]) ?: "")
+                    "next" to (safeNext(call.request.queryParameters["next"]) ?: ""),
+                    "notice" to call.request.queryParameters["notice"].orEmpty()
                 )
             )
         )
@@ -91,7 +93,14 @@ fun Route.webRoutes(
         val next = safeNext(params["next"])
         val user = users.byStudentNo(studentNo)
 
-        if (user == null || !users.passwordMatches(user, password)) {
+        val problem = when {
+            user == null || !users.passwordMatches(user, password) -> "Wrong student number or password."
+            user.status == AccountStatus.PENDING -> "Your account is waiting for a teacher to approve it."
+            user.status == AccountStatus.REJECTED -> "Your registration was rejected. Contact the club management office."
+            else -> null
+        }
+
+        if (problem != null) {
             call.respond(
                 FreeMarkerContent(
                     "login.ftl",
@@ -101,14 +110,14 @@ fun Route.webRoutes(
                         "role" to null,
                         "studentNo" to studentNo,
                         "next" to (next ?: ""),
-                        "error" to "Wrong student number or password."
+                        "error" to problem
                     )
                 )
             )
             return@post
         }
 
-        call.sessions.set(UserSession(user.id))
+        call.sessions.set(UserSession(user!!.id))
         call.respondRedirect(next ?: "/activities")
     }
 
@@ -144,6 +153,7 @@ fun Route.webRoutes(
                     "user" to user,
                     "role" to user.role.name,
                     "q" to keyword,
+                    "notice" to call.request.queryParameters["notice"].orEmpty(),
                     "activities" to visible.sortedBy { it.startTime }.map { detail(it) }
                 )
             )
