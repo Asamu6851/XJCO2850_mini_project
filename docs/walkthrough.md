@@ -1,4 +1,4 @@
-# Demo script (week 14)
+# Walkthrough script (week 14)
 
 Everything runs locally, no internet needed. Ten minutes including questions.
 
@@ -11,13 +11,13 @@ cd server
 
 - Open <http://localhost:8080> on the laptop.
 - Put the phone on the same Wi-Fi and check `http://<laptop-ip>:8080` loads.
-- Delete `server/data` before the demo if you want the clean seed data back.
+- Delete `server/data` before the walkthrough if you want the clean seed data back.
 - Have a terminal open for the test run (`./gradlew test`).
 
 ## 1. Sign in as a student (1 min)
 
 - Open `/login`, sign in with `20210001` / `123456`.
-- Point out: not a list of accounts, a normal form. Wrong password shows an error.
+- Point out: a normal sign-in form, no account list. Wrong password shows an error.
 - Nav shows "My sign-ups".
 
 ## 2. Browse and search (1 min)
