@@ -96,6 +96,7 @@ A step-by-step walkthrough script (accounts, flows, likely questions) is in
 - [x] Publish and edit forms
 - [x] Review queue and organiser pages
 - [x] Calendar file for reminders
+- [x] Self-registration, with a teacher approving organiser and teacher accounts
 - [x] Presentation build, screenshots and walkthrough script
 
 ## Notes
@@ -103,7 +104,19 @@ A step-by-step walkthrough script (accounts, flows, likely questions) is in
 - The login is local: seeded accounts, SHA-256 password hashes, cookie session. The brief
   says a full identity system is not expected, so real SSO would replace `AuthService`
   later.
+- Students can register themselves and sign in at once. Organiser and teacher accounts wait
+  in `/accounts` until an existing teacher approves them.
 - Images are served from `server/src/main/resources/static/img`; we do not hotlink
   anything from the university website.
 - The QR code points at `/a/{id}?t=...`, which redirects to the activity page. Opening it
   on a phone is the "scan" step for the walkthrough.
+
+## Known limitations
+
+- The CSV store cannot hold commas in a field, so typed text is cleaned with `csvSafe()`.
+- Capacity and duplicate-name checks are not atomic. Two requests at exactly the same
+  moment could both pass; there is a TODO in the code where it matters.
+- The session cookie is not signed. Fine for a local demo, not for production.
+- No pagination: the list loads every activity.
+- A cancelled activity does not update `.ics` files that were already downloaded.
+
