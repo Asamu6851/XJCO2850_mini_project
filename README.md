@@ -72,6 +72,7 @@ or password reset, as the brief does not ask for a full identity system.
 ![Activity detail with the sign-up QR code](docs/screenshots/detail.png)
 
 A step-by-step demo script (accounts, flows, likely questions) is in [docs/demo.md](docs/demo.md).
+The week 14 presentation is [docs/XJCO2850-demo-slides.pptx](docs/XJCO2850-demo-slides.pptx).
 
 ## Team
 
