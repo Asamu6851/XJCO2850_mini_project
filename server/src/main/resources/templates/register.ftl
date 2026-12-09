@@ -35,7 +35,7 @@
             <label id="club-field">
                 <span>Club you organise for</span>
                 <input type="text" name="clubName" value="${values.clubName!}" maxlength="80"
-                       placeholder="e.g. Robotics Club" required>
+                       placeholder="e.g. Robotics Club">
             </label>
 
             <button type="submit">Create account</button>
@@ -50,9 +50,15 @@
 <script>
   const roleSelect = document.getElementById("role");
   const clubField = document.getElementById("club-field");
+  const clubInput = clubField.querySelector("input");
 
+  // Only organisers need a club. A hidden required field blocks submit without
+  // showing anything, so disable it as well as hiding it.
   function syncClubField() {
-    clubField.style.display = roleSelect.value === "ORGANIZER" ? "" : "none";
+    const isOrganiser = roleSelect.value === "ORGANIZER";
+    clubField.style.display = isOrganiser ? "" : "none";
+    clubInput.required = isOrganiser;
+    clubInput.disabled = !isOrganiser;
   }
 
   roleSelect.addEventListener("change", syncClubField);
