@@ -106,6 +106,8 @@ A step-by-step walkthrough script (accounts, flows, likely questions) is in
   later.
 - Students can register themselves and sign in at once. Organiser and teacher accounts wait
   in `/accounts` until an existing teacher approves them.
+- Organisers type their club name when registering; if no club has that name yet, one is
+  created from the typed text.
 - Images are served from `server/src/main/resources/static/img`; we do not hotlink
   anything from the university website.
 - The QR code points at `/a/{id}?t=...`, which redirects to the activity page. Opening it
