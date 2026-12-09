@@ -56,6 +56,8 @@ class UserStore(private val file: File) {
         return stored.isNotBlank() && stored == sha256(password)
     }
 
+    // TODO: two registrations with the same number at the same moment could both pass.
+    // The check and this insert are not atomic; fine for a coursework demo.
     fun add(user: User, password: String) {
         users += user
         passwordHashes[user.id] = sha256(password)

@@ -264,6 +264,8 @@ fun Route.webRoutes(
         val already = registrations.find(activity.id, user.id) != null
         val full = registrations.countFor(activity.id) >= activity.capacity
 
+        // TODO: there is a small race between the capacity check and the write.
+        // A real system would lock the row; the demo is single user enough.
         val notice = when {
             activity.status != ActivityStatus.APPROVED -> "closed"
             deadline != null && LocalDateTime.now().isAfter(deadline) -> "closed"
