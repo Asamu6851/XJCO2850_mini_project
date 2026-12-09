@@ -1,5 +1,6 @@
 package com.swjtu.clubserver.routes
 
+import com.swjtu.clubserver.model.AccountStatus
 import com.swjtu.clubserver.model.Activity
 import com.swjtu.clubserver.model.ActivityStatus
 import com.swjtu.clubserver.model.Role
@@ -105,6 +106,62 @@ fun Route.adminRoutes(
         )
 
         call.respondRedirect("/review?notice=${if (approved) "approved" else "rejected"}")
+    }
+
+    get("/accounts") {
+        val user = call.sessionUser(users)
+        if (user == null || user.role != Role.TEACHER) {
+            call.respondRedirect("/login")
+            return@get
+        }
+
+        call.respond(
+            FreeMarkerContent(
+                "accounts.ftl",
+                mapOf(
+                    "title" to "Account requests",
+                    "user" to user,
+                    "role" to user.role.name,
+                    "pending" to users.pending(),
+                    "clubs" to clubs.all(),
+                    "notice" to call.request.queryParameters["notice"].orEmpty()
+                )
+            )
+        )
+    }
+
+    post("/accounts/{id}/approve") {
+        val user = call.sessionUser(users)
+        if (user == null || user.role != Role.TEACHER) {
+            call.respondRedirect("/login")
+            return@post
+        }
+
+        val target = users.byId(call.parameters["id"].orEmpty())
+        if (target == null || target.status != AccountStatus.PENDING) {
+            call.respondRedirect("/accounts?notice=missing")
+            return@post
+        }
+
+        users.updateStatus(target.id, AccountStatus.ACTIVE)
+        call.respondRedirect("/accounts?notice=approved")
+    }
+
+    post("/accounts/{id}/reject") {
+        val user = call.sessionUser(users)
+        if (user == null || user.role != Role.TEACHER) {
+            call.respondRedirect("/login")
+            return@post
+        }
+
+        val target = users.byId(call.parameters["id"].orEmpty())
+        if (target == null || target.status != AccountStatus.PENDING) {
+            call.respondRedirect("/accounts?notice=missing")
+            return@post
+        }
+
+        users.updateStatus(target.id, AccountStatus.REJECTED)
+        call.respondRedirect("/accounts?notice=rejected")
     }
 
     get("/my/activities") {

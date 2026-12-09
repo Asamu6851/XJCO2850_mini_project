@@ -1,5 +1,9 @@
 <#include "fragments/header.ftl">
 
+<#if notice?? && notice == "welcome">
+    <p class="ok">Welcome. Your account is ready.</p>
+</#if>
+
 <section class="page-head">
     <div>
         <h1>Activities</h1>

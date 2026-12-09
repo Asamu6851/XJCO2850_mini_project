@@ -653,3 +653,24 @@ button.secondary:hover {
         flex-wrap: wrap;
     }
 }
+
+
+/* registration */
+
+.register-card {
+    max-width: 460px;
+}
+
+.login-form select {
+    font: inherit;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+}
+
+.login-form select:focus {
+    outline: 2px solid #bfdccb;
+    border-color: var(--green);
+}

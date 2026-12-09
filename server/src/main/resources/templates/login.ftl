@@ -5,6 +5,9 @@
         <h1>Sign in</h1>
         <p class="muted">Use your university student number and password.</p>
 
+        <#if notice?? && notice == "pending">
+            <p class="ok">Account created. A teacher has to approve it before you can sign in.</p>
+        </#if>
         <#if error??>
             <p class="error">${error}</p>
         </#if>
@@ -24,6 +27,7 @@
         </form>
 
         <p class="hint">
+            New here? <a href="/register">Create an account</a>.<br />
             Accounts are issued by the club management office. Contact them if you cannot sign in.
         </p>
     </div>

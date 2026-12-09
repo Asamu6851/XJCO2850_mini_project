@@ -23,6 +23,7 @@
             </#if>
             <#if user?? && role == "TEACHER">
                 <a href="/review">Review</a>
+                <a href="/accounts">Accounts</a>
             </#if>
             <#if user??>
                 <span class="who">${user.name}</span>
