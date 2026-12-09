@@ -81,7 +81,7 @@ fun Route.webRoutes(
     }
 
     /**
-     * Demo login: seeded accounts, password checked against the stored hash.
+     * Local login: seeded accounts, password checked against the stored hash.
      * No password reset, no "remember me", nothing the brief said we could skip.
      */
     post("/login") {

@@ -24,8 +24,7 @@
         </form>
 
         <p class="hint">
-            Demo accounts: <strong>20210001</strong> (student), <strong>20200002</strong> (organiser),
-            <strong>T0001</strong> (teacher). Password for all three: <strong>123456</strong>.
+            Accounts are issued by the club management office. Contact them if you cannot sign in.
         </p>
     </div>
 </section>
