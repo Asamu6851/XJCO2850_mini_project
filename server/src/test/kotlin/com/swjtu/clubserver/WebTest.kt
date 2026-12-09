@@ -416,4 +416,138 @@ class WebTest {
         assertEquals(HttpStatusCode.Found, login.status)
         assertEquals("/activities/a1", login.headers[HttpHeaders.Location])
     }
+
+    @Test
+    fun registerPageOffersTheThreeRoles() = web {
+        val response = client.get("/register")
+        assertEquals(HttpStatusCode.OK, response.status)
+
+        val html = response.bodyAsText()
+        assertTrue(html.contains("Student"))
+        assertTrue(html.contains("Organiser"))
+        assertTrue(html.contains("Teacher"))
+    }
+
+    @Test
+    fun studentRegistrationSignsInImmediately() = web {
+        val session = createClient {
+            install(HttpCookies)
+            followRedirects = false
+        }
+
+        val response = session.post("/register") {
+            setBody(registerForm("Nina Student", "20219999", "secret123", "STUDENT"))
+        }
+
+        assertEquals(HttpStatusCode.Found, response.status)
+        assertTrue(response.headers[HttpHeaders.Location]!!.startsWith("/activities"))
+        assertEquals(HttpStatusCode.OK, session.get("/activities").status)
+    }
+
+    @Test
+    fun organiserRegistrationWaitsForApproval() = web {
+        val session = createClient {
+            install(HttpCookies)
+            followRedirects = false
+        }
+
+        val response = session.post("/register") {
+            setBody(registerForm("Oscar Organiser", "20208888", "secret123", "ORGANIZER", "c1"))
+        }
+
+        assertEquals(HttpStatusCode.Found, response.status)
+        assertEquals("/login?notice=pending", response.headers[HttpHeaders.Location])
+
+        val login = session.post("/login") {
+            setBody(FormDataContent(Parameters.build {
+                append("studentNo", "20208888")
+                append("password", "secret123")
+            }))
+        }
+        assertEquals(HttpStatusCode.OK, login.status)
+        assertTrue(login.bodyAsText().contains("waiting for a teacher"))
+    }
+
+    @Test
+    fun teacherApprovesAnAccountRequest() = web {
+        val newcomer = createClient {
+            install(HttpCookies)
+            followRedirects = false
+        }
+        newcomer.post("/register") {
+            setBody(registerForm("Tina Teacher", "T9999", "secret123", "TEACHER"))
+        }
+
+        val teacher = loggedIn("T0001")
+        val queue = teacher.get("/accounts")
+        assertTrue(queue.bodyAsText().contains("Tina Teacher"))
+
+        val accountId = accountIdFrom(queue.bodyAsText(), "approve")
+        val approve = teacher.post("/accounts/$accountId/approve")
+        assertEquals(HttpStatusCode.Found, approve.status)
+
+        val login = newcomer.post("/login") {
+            setBody(FormDataContent(Parameters.build {
+                append("studentNo", "T9999")
+                append("password", "secret123")
+            }))
+        }
+        assertEquals(HttpStatusCode.Found, login.status)
+        assertEquals("/activities", login.headers[HttpHeaders.Location])
+    }
+
+    @Test
+    fun teacherRejectsAnAccountRequest() = web {
+        val newcomer = createClient {
+            install(HttpCookies)
+            followRedirects = false
+        }
+        newcomer.post("/register") {
+            setBody(registerForm("Rita Rejected", "20207777", "secret123", "ORGANIZER", "c1"))
+        }
+
+        val teacher = loggedIn("T0001")
+        val queue = teacher.get("/accounts")
+        val accountId = accountIdFrom(queue.bodyAsText(), "reject")
+        val reject = teacher.post("/accounts/$accountId/reject")
+        assertEquals(HttpStatusCode.Found, reject.status)
+
+        val login = newcomer.post("/login") {
+            setBody(FormDataContent(Parameters.build {
+                append("studentNo", "20207777")
+                append("password", "secret123")
+            }))
+        }
+        assertTrue(login.bodyAsText().contains("rejected"))
+    }
+
+    @Test
+    fun duplicateStudentNumberIsRefused() = web {
+        client.post("/register") {
+            setBody(registerForm("First Person", "20206666", "secret123", "STUDENT"))
+        }
+        val second = client.post("/register") {
+            setBody(registerForm("Second Person", "20206666", "secret123", "STUDENT"))
+        }
+
+        assertEquals(HttpStatusCode.OK, second.status)
+        assertTrue(second.bodyAsText().contains("already has an account"))
+    }
+
+    private fun registerForm(
+        name: String,
+        studentNo: String,
+        password: String,
+        role: String,
+        clubId: String = ""
+    ): FormDataContent = FormDataContent(Parameters.build {
+        append("name", name)
+        append("studentNo", studentNo)
+        append("password", password)
+        append("role", role)
+        if (clubId.isNotBlank()) append("clubId", clubId)
+    })
+
+    private fun accountIdFrom(html: String, action: String): String =
+        Regex("/accounts/([^/\"]+)/$action").find(html)!!.groupValues[1]
 }
