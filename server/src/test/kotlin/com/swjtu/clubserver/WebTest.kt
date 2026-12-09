@@ -79,7 +79,7 @@ class WebTest {
 
     @Test
     fun activityListOnlyShowsApprovedActivities() = web {
-        val response = client.get("/activities")
+        val response = loggedIn("20210001").get("/activities")
         assertEquals(HttpStatusCode.OK, response.status)
 
         val html = response.bodyAsText()
@@ -90,7 +90,7 @@ class WebTest {
 
     @Test
     fun searchFiltersTheList() = web {
-        val response = client.get("/activities?q=guitar")
+        val response = loggedIn("20210001").get("/activities?q=guitar")
         val html = response.bodyAsText()
 
         assertTrue(html.contains("Guitar Jam Session"))
@@ -114,7 +114,7 @@ class WebTest {
 
     @Test
     fun detailPageShowsTheActivity() = web {
-        val response = client.get("/activities/a1")
+        val response = loggedIn("20210001").get("/activities/a1")
         assertEquals(HttpStatusCode.OK, response.status)
 
         val html = response.bodyAsText()
@@ -126,7 +126,7 @@ class WebTest {
     @Test
     fun activityWaitingForReviewIsHidden() = web {
         // a3 is PENDING in the seed data
-        val response = client.get("/activities/a3")
+        val response = loggedIn("20210001").get("/activities/a3")
         assertEquals(HttpStatusCode.NotFound, response.status)
     }
 
@@ -379,5 +379,41 @@ class WebTest {
 
         assertEquals(HttpStatusCode.NotFound, response.status)
         assertTrue(response.bodyAsText().contains("\"code\""))
+    }
+
+    @Test
+    fun activityListRedirectsAnonymousUsers() = web {
+        val noRedirect = createClient { followRedirects = false }
+
+        val response = noRedirect.get("/activities")
+
+        assertEquals(HttpStatusCode.Found, response.status)
+        assertTrue(
+            "anonymous visitors go to the login page",
+            response.headers[HttpHeaders.Location]!!.startsWith("/login?next=")
+        )
+    }
+
+    @Test
+    fun loginReturnsToTheScannedActivity() = web {
+        val anonymous = createClient { followRedirects = false }
+        val blocked = anonymous.get("/activities/a1")
+        assertEquals(HttpStatusCode.Found, blocked.status)
+        assertTrue(blocked.headers[HttpHeaders.Location]!!.startsWith("/login?next="))
+
+        val session = createClient {
+            install(HttpCookies)
+            followRedirects = false
+        }
+        val login = session.post("/login") {
+            setBody(FormDataContent(Parameters.build {
+                append("studentNo", "20210001")
+                append("password", "123456")
+                append("next", "/activities/a1")
+            }))
+        }
+
+        assertEquals(HttpStatusCode.Found, login.status)
+        assertEquals("/activities/a1", login.headers[HttpHeaders.Location])
     }
 }
